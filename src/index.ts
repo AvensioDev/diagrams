@@ -94,7 +94,7 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
   private detach?: () => void
   private activeMenu?: ContextMenu
   private menuShell?: ContextMenu
-  private viewport?: DiagramViewport
+  readonly viewport: DiagramViewport
   private readonly defs = svg('defs')
   private readonly ownsSvg: boolean
 
@@ -114,6 +114,7 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
     }
     this.ownsSvg = !(host instanceof SVGSVGElement)
     this.svg = host instanceof SVGSVGElement ? host : svg('svg')
+    this.viewport = new DiagramViewport(this.svg, {}, false)
     this.svg.classList.add('av-diagram')
     this.style.textContent = stylesheet
     const marker = svg('marker', { id: this.markerId, viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' })
@@ -188,8 +189,7 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
   }
 
   enableViewport(options: ViewportOptions = {}) {
-    this.viewport?.dispose()
-    this.viewport = new DiagramViewport(this.svg, {
+    this.viewport.enable({
       ...options,
       onSelection: rect => {
         this.selectMany(rect ? this.nodesInRect(rect) : [])
@@ -211,7 +211,7 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
     for (const child of this.subdiagrams) child.dispose()
     for (const view of this.views) view.dispose()
     this.activeMenu?.close()
-    this.viewport?.dispose()
+    this.viewport.dispose()
     this.lifecycle.abort()
     this.selection.clear()
     this.nodes.clear()
@@ -397,7 +397,7 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
   }
 
   private fit() {
-    if (this.options.autoFit !== false && !this.viewport) this.fitToContent()
+    if (this.options.autoFit !== false && this.viewport.autoFit) this.fitToContent()
   }
 
   fitToContent(padding = 24) {
@@ -419,10 +419,6 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
     const box = this.nodes.size
       ? { minX: left - padding, minY: top - padding, width: right - left + 2 * padding, height: bottom - top + 2 * padding }
       : { minX: 0, minY: 0, width: 240, height: 120 }
-    if (this.viewport) this.viewport.setViewBox(box)
-    else {
-      this.svg.setAttribute('width', String(box.width))
-      this.svg.setAttribute('viewBox', [box.minX, box.minY, box.width, box.height].join(' '))
-    }
+    this.viewport.fit(box)
   }
 }

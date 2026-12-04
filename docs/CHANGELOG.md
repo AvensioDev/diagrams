@@ -4,3 +4,4 @@
 
 - Initial release with interactive SVG graph rendering, custom cards, node selection and connection actions.
 - Each diagram and subdiagram creates its own graph. Filtered views can share an existing graph. Add configurable menus, per-type card emitters, viewport gestures, selection and image export.
+- Expose per-diagram magnification, anchored programmatic zoom and viewport change subscriptions.

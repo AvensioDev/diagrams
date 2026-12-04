@@ -13,7 +13,7 @@ pnpm dev
 
 ## Select a node
 
-The HTML page passes a host and an output element. Select either vertex to see its title. Open its context menu to show the same vertex’s ID.
+The HTML page passes a host and an output element. Select either vertex to see its title. Open its context menu to show the same vertex’s ID, or scroll over the diagram to zoom around the cursor.
 
 <Example />
 

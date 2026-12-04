@@ -89,7 +89,8 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
   readonly graph: AGraph<Data, V, E, GraphEvents<Data>>
   private readonly options: DiagramOptions<V, E>
   protected readonly lifecycle = new AbortController()
-  private readonly children = new Set<Diagram<Data, V, E>>()
+  private readonly subdiagrams = new Set<{ dispose(): void }>()
+  private readonly views = new Set<Diagram<Data, V, E>>()
   private detach?: () => void
   private activeMenu?: ContextMenu
   private menuShell?: ContextMenu
@@ -167,14 +168,23 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
     return true
   }
 
-  createSubdiagram(host: HTMLElement | SVGSVGElement, filter: (vertex: V) => boolean, options: Omit<DiagramOptions<V, E>, 'filter'> = {}) {
-    const child = new Diagram(host, this.graph, {
+  /** Create a nested diagram with its own empty graph and independent events. */
+  createSubdiagram<ChildData = Data>(host: HTMLElement | SVGSVGElement, options: DiagramOptions<Vertex<ChildData>, Edge<ChildData>> = {}) {
+    const child = new Diagram<ChildData>(host, options)
+    this.subdiagrams.add(child)
+    child.detach = () => this.subdiagrams.delete(child)
+    return child
+  }
+
+  /** Display a live subset of this graph, with view-local layout and selection. */
+  createView(host: HTMLElement | SVGSVGElement, filter: (vertex: V) => boolean, options: Omit<DiagramOptions<V, E>, 'filter'> = {}) {
+    const view = new Diagram(host, this.graph, {
       ...options,
       filter: vertex => (this.options.filter?.(vertex) ?? true) && filter(vertex),
     })
-    this.children.add(child)
-    child.detach = () => this.children.delete(child)
-    return child
+    this.views.add(view)
+    view.detach = () => this.views.delete(view)
+    return view
   }
 
   enableViewport(options: ViewportOptions = {}) {
@@ -198,7 +208,8 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
 
   dispose() {
     this.detach?.()
-    for (const child of this.children) child.dispose()
+    for (const child of this.subdiagrams) child.dispose()
+    for (const view of this.views) view.dispose()
     this.activeMenu?.close()
     this.viewport?.dispose()
     this.lifecycle.abort()
@@ -234,7 +245,7 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
 
   render() {
     this.draw()
-    for (const child of this.children) child.render()
+    for (const view of this.views) view.render()
   }
 
   private draw() {
@@ -316,7 +327,7 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
 
   /** Refresh a positioned vertex and its incident paths, e.g. during dragging. */
   updateVertex(vertex: V) {
-    for (const child of this.children) child.render()
+    for (const view of this.views) view.render()
     const view = this.nodes.get(vertex.uuid!)
     if (!view) return
     this.drawNode(view, view.box.y)

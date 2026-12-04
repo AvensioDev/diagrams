@@ -8,21 +8,33 @@ pnpm add @avensio/diagrams
 
 Create the view on mount with `new Diagram(host, options)`. Its `graph` provides the vertex and edge factories. To display an existing graph, use `new Diagram(host, graph, options)`. All example imports come from `@avensio/diagrams`. Default styles are embedded.
 
-## Views of the same graph
+## Subdiagrams and filtered views
+
+A project overview can contain one “Approval” node while its detail panel shows the steps of that approval. Create a subdiagram for the steps. Each call creates an empty graph, including when called on another subdiagram. Add the steps and their connections to the child graph.
 
 ```ts
 import { Diagram } from '@avensio/diagrams'
 
-export function projectViews(overview: HTMLElement, detail: HTMLElement) {
-  const diagram = new Diagram<{ team: string }>(overview)
-  const service = diagram.createSubdiagram(detail, v => v.data?.team === 'Service')
-  const ticket = diagram.graph.createVertex('Review request', undefined, { team: 'Service' })
-  diagram.graph.addVertex(ticket)
-  return { diagram, service }
+export function approvalDiagram(overview: HTMLElement, detail: HTMLElement) {
+  const project = new Diagram(overview)
+  project.graph.addVertex(project.graph.createVertex('Approval'))
+
+  const approval = project.createSubdiagram(detail)
+  const { graph } = approval
+  const review = graph.createVertex('Review request')
+  const sign = graph.createVertex('Sign off')
+  graph.addVertex(review)
+  graph.addVertex(sign)
+  graph.createEdge(review, sign, 'After review')
+  return { project, approval }
 }
 ```
 
-A child uses its parent's graph instance. Its predicate narrows the parent view, including in nested subdiagrams. A connection appears when both endpoints are visible. Selection and layout belong to each view. Graph events schedule one redraw per view per microtask. Call `render()` to refresh immediately after a batch, after assigning a title directly or after changing layout settings. It also refreshes descendants. Call `dispose()` on unmount to release the SVG, child views, menus and graph subscriptions.
+Removing the review step from `approval.graph` leaves the overview intact. Each graph emits its own events. A subdiagram uses standard graph vertices and edges and can declare its own vertex data type with `createSubdiagram<StepData>(host)`.
+
+For a second view of existing data, use `approval.createView(host, vertex => vertex.title === 'Review request')`. That view shares the underlying graph, so edits are visible in every view of it. Filters compose in nested views. A connection appears when both endpoints pass the filter.
+
+Selection and layout belong to each display. Graph events schedule one redraw per view per microtask. Call `render()` after directly assigning a title or changing layout settings to refresh the diagram and its filtered views immediately. Call `dispose()` on the parent to release its SVG, nested diagrams, views, menus and subscriptions. Graph data stays available to the application.
 
 ## Cards, connections and interaction
 

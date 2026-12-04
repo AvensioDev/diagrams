@@ -12,3 +12,9 @@
   font: 16px/1.2 system-ui, sans-serif;
 }
 .workflow-card small { font-size: 13px; color: #315d56; }
+.workflow-approval {
+  border-color: #9c691b;
+  background: #fff3d8;
+  color: #543813;
+}
+.workflow-approval small { color: #75501b; }

@@ -1,25 +1,27 @@
 # @avensio/diagrams
 
-Interactive SVG views for graphs from `@avensio/graph`. Vertices and edges keep their graph identity. The view handles drawing, focus and selection.
+Create an interactive SVG diagram with its own graph. Diagram and its subdiagrams share the same vertices, edges and IDs. Each view controls its own layout, selection, cards and menus.
 
 ```sh
 pnpm add @avensio/diagrams
 ```
 
 ```ts
-import { Diagram, Graph } from '@avensio/diagrams'
+import { Diagram } from '@avensio/diagrams'
 
-const graph = new Graph()
+const diagram = new Diagram(document.getElementById('diagram')!, {
+  onSelect: vertex => console.log(vertex.uuid),
+})
+const { graph } = diagram
 const start = graph.createVertex('Start')
 const review = graph.createVertex('Review')
 graph.addVertex(start)
 graph.addVertex(review)
 graph.createEdge(start, review, '2 days later')
-new Diagram(document.getElementById('diagram')!, graph, {
-  onSelect: vertex => console.log(vertex.uuid),
-})
 ```
 
-Create the view after the host element mounts. Default styles travel inside the SVG, including in serialized SVG output. Set CSS variables on the host to theme the view. Supply `layout` for positions and sizes, `renderNode` for HTML cards and `edgeAction` for a button on each connection. Call `render()` after editing the graph.
+Create the view after the host mounts and call `diagram.dispose()` on teardown. Graph events refresh the SVG. After assigning data or changing external layout state, call `diagram.render()`. An existing graph can be passed as the second constructor argument.
 
-Both runnable TypeScript examples are included in [examples](./examples/) and explained in the [package documentation](https://docs.avensio.de/packages/diagrams/docs/examples). From the package checkout, run `pnpm build` and `pnpm exec vite examples`.
+Default styles are embedded. Set CSS variables on the host, use `nodeClass` and `edgeClass` for individual elements, or pass an HTML card renderer. A `VertexEmitter` can choose a renderer by node type. Configure `contextMenu` for actions on nodes, edges or the background. The callbacks receive the original graph objects.
+
+Run `pnpm install` and `pnpm dev` in the package checkout. The English examples at the Vite root cover keyboard selection, context menus and inserting a step in a three-card approval workflow. Both examples ship in the tarball. [Examples and source](./examples/) · [API, styling and subdiagrams](https://docs.avensio.de/packages/diagrams/docs/)

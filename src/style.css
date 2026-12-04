@@ -61,3 +61,9 @@
   stroke-width: 4;
   stroke-dasharray: 6 3;
 }
+
+.av-diagram [data-edge]:focus-visible > .av-link {
+  stroke: var(--av-focus, #77269b);
+  stroke-width: 4;
+  stroke-dasharray: 6 3;
+}

@@ -8,13 +8,12 @@ From the package checkout, run the following commands and open the local Vite UR
 
 ```sh
 pnpm install
-pnpm build
-pnpm exec vite examples
+pnpm dev
 ```
 
 ## Select a node
 
-The HTML page passes a host and an output element. Select either vertex to see its title.
+The HTML page passes a host and an output element. Select either vertex to see its title. Open its context menu to show the same vertex’s ID.
 
 <Example />
 
@@ -22,7 +21,7 @@ The HTML page passes a host and an output element. Select either vertex to see i
 
 ## Insert a step between two cards
 
-The application tracks the display order, renders its own card and replaces the chosen graph edge with two directed connections. The original delay stays on the incoming edge. Click the plus button or activate it with Enter or Space.
+The application tracks the display order, uses a VertexEmitter to render task and approval cards and replaces the chosen graph edge with two directed connections. The original delay stays on the incoming edge. Click the plus button or activate it with Enter or Space.
 
 <Example workflow />
 

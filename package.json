@@ -1,0 +1,80 @@
+{
+  "name": "@avensio/diagrams",
+  "version": "1.0.0",
+  "description": "Interactive SVG diagrams for Avensio graphs, with custom cards, layouts and edge actions.",
+  "type": "module",
+  "main": "./dist/diagrams.cjs",
+  "module": "./dist/diagrams.es.js",
+  "browser": "./dist/diagrams.iife.js",
+  "types": "./dist/diagrams.es.d.ts",
+  "author": "Armin Kunkel",
+  "license": "MIT",
+  "packageManager": "pnpm@10.20.0",
+  "keywords": [
+    "graph",
+    "diagram",
+    "svg",
+    "flowchart",
+    "mindmap"
+  ],
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "postbuild": "node scripts/test-package.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run --coverage test/",
+    "release": "pnpm test && pnpm build && pnpm changelog",
+    "changelog": "changelogen --release --push --yes",
+    "docs:dev": "vitepress dev docs/ --open",
+    "docs:build": "pnpm docs:api && vitepress build docs/",
+    "docs:preview": "vitepress preview docs/",
+    "docs:api": "typedoc --options typedoc.config.ts --tsconfig tsconfig.docs.json src/index.ts"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AvensioDev/diagrams.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AvensioDev/diagrams/issues"
+  },
+  "homepage": "https://docs.avensio.de/packages/diagrams/docs/",
+  "exports": {
+    ".": {
+      "types": "./dist/diagrams.es.d.ts",
+      "import": "./dist/diagrams.es.js",
+      "require": "./dist/diagrams.cjs",
+      "default": "./dist/diagrams.es.js"
+    }
+  },
+  "files": [
+    "dist",
+    "examples",
+    "package.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@avensio/graph": "^1.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.1",
+    "changelogen": "^0.6.2",
+    "eslint": "^10.15.0",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.73.0",
+    "vite": "^8.3.8",
+    "vite-plugin-dts": "^5.1.2",
+    "vitepress": "^2.0.0-alpha.21",
+    "vitest": "^5.1.1",
+    "jsdom": "^31.0.1"
+  }
+}

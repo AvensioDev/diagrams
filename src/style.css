@@ -1,0 +1,63 @@
+.av-diagram {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.av-diagram .av-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.av-diagram .av-card {
+  fill: var(--av-card, #f8fafc);
+  stroke: var(--av-border, #526575);
+  stroke-width: 2;
+}
+
+.av-diagram .av-title, .av-diagram .av-label, .av-diagram .av-action {
+  font: 600 16px system-ui, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+  user-select: none;
+  fill: var(--av-text, #162e40);
+}
+
+.av-diagram .av-link {
+  fill: none;
+  stroke: var(--av-line, #465e70);
+  stroke-width: 2;
+}
+
+.av-diagram .av-arrow {
+  fill: var(--av-line, #465e70);
+}
+
+.av-diagram .av-label {
+  stroke: var(--av-label-background, white);
+  stroke-width: 6;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+.av-diagram .av-action {
+  cursor: pointer;
+  outline: none;
+}
+
+.av-diagram .av-action circle {
+  fill: white;
+  stroke: #365a75;
+  stroke-width: 2;
+}
+
+.av-diagram .av-node[aria-pressed=true] > .av-card {
+  stroke: var(--av-selection, #165ab5);
+  stroke-width: 4;
+}
+
+.av-diagram .av-node:focus-visible > .av-card, .av-diagram .av-action:focus-visible circle {
+  stroke: var(--av-focus, #77269b);
+  stroke-width: 4;
+  stroke-dasharray: 6 3;
+}

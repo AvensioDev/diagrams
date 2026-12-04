@@ -1,6 +1,6 @@
 import { Graph, type Vertex, type Edge, AGraph, type GraphProperties, type GraphEvents, type IEdge, type IVertex } from '@avensio/graph'
 import { connection, setAttributes, svg, textWidth, titleLines, type NodeBox } from './svg.js'
-import { layoutHierarchy, type HierarchyLayoutOptions } from './layout.js'
+import { layoutHierarchy, type HierarchyLayoutOptions, type HierarchySource, type LayoutDirection } from './layout.js'
 import type { DiagramPoint } from './point.js'
 import stylesheet from './style.css?inline'
 
@@ -78,7 +78,10 @@ type NodeView<V> = DiagramNode & { vertex: V, index: number, position?: DiagramP
 type EdgeView<E> = { edge: E, className?: string, group: SVGGElement, path: SVGPathElement, label: SVGTextElement, action?: SVGGElement }
 
 /** Interactive SVG diagram with an owned or supplied graph and view-local selection. */
-export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = Vertex<Data>, E extends IEdge<Data> = Edge<Data>> {
+export class Diagram<
+  Data = Record<string, unknown>, V extends IVertex<Data> = Vertex<Data>, E extends IEdge<Data> = Edge<Data>,
+  BranchNode extends IVertex<Data> = never,
+> {
   readonly svg: SVGSVGElement
   readonly edgesGroup = svg('g', { class: 'av-edges' })
   readonly style = svg('style')
@@ -191,11 +194,10 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
     return view
   }
 
-  /** Arrange the visible descendants of a vertex using this view's card dimensions. */
-  arrangeHierarchy(root: V, options: HierarchyLayoutOptions<V> = {}): Map<V, DiagramPoint> {
+  private graphHierarchy() {
     if (this.redrawPending) this.draw()
-    if (this.nodes.get(root.uuid!)?.vertex !== root) return new Map()
-    const children = new Map<V, V[]>()
+    const children = new Map<IVertex<Data>, V[]>()
+    const parents = new Map<IVertex<Data>, V>()
     for (const edge of this.graph.edges) {
       const from = this.nodes.get(edge.from.uuid!)?.vertex
       const to = this.nodes.get(edge.to.uuid!)?.vertex
@@ -203,16 +205,103 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
       const row = children.get(from)
       if (row) row.push(to)
       else children.set(from, [to])
+      if (!parents.has(to)) parents.set(to, from)
     }
-    const positions = layoutHierarchy(root, node => children.get(node) ?? [], node => {
-      const view = this.nodes.get(node.uuid!)!
-      return { ...view.box, z: view.position?.z ?? node.point?.z }
-    }, options)
+    const { nodes, viewport } = this
+    return {
+      get roots() {
+        // Natural roots take priority. Remaining candidates cover rootless cycles.
+        const vertices = Array.from(nodes.values(), view => view.vertex)
+        return vertices.filter(vertex => !parents.has(vertex)).concat(vertices.filter(vertex => parents.has(vertex)))
+      },
+      selected: this.selection.size === 1 ? this.selection.values().next().value : undefined,
+      get viewportWidth() { return viewport.viewBox.width },
+      children: (node: IVertex<Data>) => children.get(node) ?? [],
+      siblings: (node: IVertex<Data>) => {
+        const parent = parents.get(node)
+        return parent ? children.get(parent)! : []
+      },
+      bounds: (node: IVertex<Data>) => {
+        const view = this.nodes.get(node.uuid!)!
+        return { ...view.box, z: view.position?.z ?? node.point?.z }
+      },
+    }
+  }
+
+  /** Editors can supply their domain's branch membership, order and measurements. */
+  protected hierarchySource(): HierarchySource<V | BranchNode> { return this.graphHierarchy() }
+
+  /** Arrange the visible descendants of a vertex using this view's card dimensions. */
+  arrangeHierarchy(root: V, options: HierarchyLayoutOptions<V> = {}): Map<V, DiagramPoint> {
+    const source = this.graphHierarchy()
+    if (this.nodes.get(root.uuid!)?.vertex !== root) return new Map()
+    const positions = layoutHierarchy(root, source.children, source.bounds, options)
     this.applyLayoutPositions(positions)
     return positions
   }
 
-  protected applyLayoutPositions(positions: ReadonlyMap<V, DiagramPoint>) {
+  private arrangeBranches(
+    source: HierarchySource<V | BranchNode>, roots: Iterable<V | BranchNode>,
+    options: HierarchyLayoutOptions<V | BranchNode>,
+  ) {
+    const positions = new Map<V | BranchNode, DiagramPoint>()
+    const anchors = new Set<V | BranchNode>()
+    const compare = (options.strategy ?? 'balanced') === 'balanced' ? source.compareChildren : undefined
+    const children = (node: V | BranchNode) => {
+      const row = Array.from(source.children(node)).filter(child => !anchors.has(child) && !positions.has(child))
+      return compare ? row.sort(compare) : row
+    }
+    for (const root of roots) {
+      if (anchors.has(root) || positions.has(root)) continue
+      anchors.add(root)
+      const firstRow = children(root)
+      if (!firstRow.length) continue
+      const descendants = layoutHierarchy(root, node => node === root ? firstRow : children(node), source.bounds, options)
+      for (const [node, point] of descendants) {
+        positions.set(node, point)
+      }
+    }
+    if (positions.size) this.applyLayoutPositions(positions)
+  }
+
+  /** Place the descendants of the given root in columns to its right. */
+  orderHierarchicallyRightLayout(from?: V | BranchNode) {
+    if (!from) return
+    const source = this.hierarchySource()
+    let rootSiblingWidth: number | undefined
+    for (const sibling of source.siblings(from)) {
+      rootSiblingWidth = Math.max(rootSiblingWidth ?? 0, source.bounds(sibling).width)
+    }
+    this.arrangeBranches(source, [from], { strategy: 'columns', rootSiblingWidth })
+  }
+
+  /** Place one branch, or every root, in right-to-left rows. */
+  orderHierarchically(from?: V | BranchNode) {
+    const source = this.hierarchySource()
+    this.arrangeBranches(source, from ? [from] : source.roots, { strategy: 'rows', viewportWidth: source.viewportWidth })
+  }
+
+  /** Center the sibling rows of one branch or every root. */
+  orderHierarchically2(from?: V | BranchNode) {
+    const source = this.hierarchySource()
+    this.arrangeBranches(source, from ? [from] : source.roots, { strategy: 'centered', measureWidth: source.measureWidth })
+  }
+
+  /** Arrange the selected branch in the given direction. Center uses the row layout. */
+  arrangeDescendants(direction: LayoutDirection | 'center') {
+    const source = this.hierarchySource()
+    if (!source.selected) return
+    if (direction === 'center') this.orderHierarchically(source.selected)
+    else this.arrangeBranches(source, [source.selected], { direction })
+  }
+
+  /** Arrange each branch using the original editor's parent-relative rings. */
+  orderCyclic() {
+    const source = this.hierarchySource()
+    this.arrangeBranches(source, source.roots, { strategy: 'cyclic' })
+  }
+
+  protected applyLayoutPositions(positions: ReadonlyMap<V | BranchNode, DiagramPoint>) {
     for (const [vertex, point] of positions) this.nodes.get(vertex.uuid!)!.position = { ...point }
     if (positions.size) this.draw()
   }

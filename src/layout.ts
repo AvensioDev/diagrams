@@ -10,9 +10,23 @@ export type HierarchyLayoutOptions<T> =
   | { strategy: 'rows', viewportWidth: number }
   | { strategy: 'columns', rootSiblingWidth?: number }
   | { strategy: 'centered', measureWidth?: (node: T) => number }
+  | { strategy: 'cyclic' }
   | { strategy: 'radial', ring?: (node: T, index: number, siblings: number) => { radius: number, angle: number } }
 
 export type HierarchyBounds = NodeBox & { z?: number }
+
+/** Data and measurements used by the diagram's hierarchy commands. */
+export interface HierarchySource<N> {
+  /** Candidate roots in priority order. A node reached from an earlier root is skipped. */
+  roots: Iterable<N>
+  selected?: N
+  viewportWidth: number
+  children(node: N): Iterable<N>
+  siblings(node: N): Iterable<N>
+  bounds(node: N): HierarchyBounds
+  measureWidth?(node: N): number
+  compareChildren?(a: N, b: N): number
+}
 
 /**
  * Calculate descendant positions in diagram units, keeping the root anchored.
@@ -48,6 +62,7 @@ export function layoutHierarchy<T>(
     case 'columns': layoutColumns(tree, options.rootSiblingWidth); break
     case 'centered': layoutCentered(tree, options.measureWidth); break
     case 'radial': layoutRadial(tree, options.ring); break
+    case 'cyclic': layoutCyclic(tree); break
     default: layoutBalanced(tree, options)
   }
   return positions
@@ -170,6 +185,23 @@ function layoutRadial<T>(
     })
     for (let i = row.length - 1; i >= 0; i--) stack.push(row[i])
   }
+}
+
+// Keep the historical angular increments and radii of the orderCyclic command.
+function layoutCyclic<T>(tree: Tree<T>) {
+  const count = tree.branch(tree.root).length
+  if (!count) return
+  const step = 360 / count
+  let radius = 200
+  let angle = 0
+  layoutRadial(tree, (node, index, siblings) => {
+    if (index === 0) angle = 0
+    const children = tree.branch(node).length
+    radius = children ? radius + children * 40 : 200 + siblings * 20
+    const point = { radius, angle }
+    angle = (angle + step) % 360
+    return point
+  })
 }
 
 function countLeaves<T>({ order, branch }: Tree<T>) {

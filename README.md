@@ -22,6 +22,8 @@ graph.createEdge(start, review, '2 days later')
 
 Create the view after the host mounts and call `diagram.dispose()` on teardown. Graph events refresh the SVG. After assigning data or changing external layout state, call `diagram.render()`. An existing graph can be passed as the second constructor argument.
 
+Read the current magnification with `diagram.viewport.zoomFactor` or set it with `diagram.viewport.setZoomFactor(2)` for 200%. Each subdiagram and filtered view zooms independently.
+
 Default styles are embedded. Set CSS variables on the host, use `nodeClass` and `edgeClass` for individual elements, or pass an HTML card renderer. A `VertexEmitter` can choose a renderer by node type. Configure `contextMenu` for actions on nodes, edges or the background. The callbacks receive the original graph objects.
 
 Run `pnpm install` and `pnpm dev` in the package checkout. The English examples at the Vite root cover keyboard selection, context menus and inserting a step in a three-card approval workflow. Both examples ship in the tarball. [Examples and source](./examples/) · [API, styling and subdiagrams](https://docs.avensio.de/packages/diagrams/docs/)

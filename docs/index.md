@@ -52,7 +52,20 @@ Selection and layout belong to each display. Graph events schedule one redraw pe
 | `routeEdge(edge, from, to)` | Return an SVG path `d` and the connection label/action anchor `x, y`, using the actual card bounds. |
 | `autoFit` | Defaults to true. Use false on an SVG with an application-controlled viewBox, e.g. for pan and zoom. |
 
-Use `enableViewport()` after the first render to enable middle/right drag to pan, cursor-anchored wheel zoom and background drag to select nodes. Pass `onChange` to observe the viewBox and call `fitToContent(padding)` to frame the visible nodes again. For custom editors, `bindNodeDrag` handles pointer capture and cancellation, and `editNodeTitle` edits a multiline label in SVG coordinates. Call `exportSVG(name)` or `exportPNG(name)` to download the current view.
+### Zoom and viewport
+
+Every diagram, subdiagram and filtered view has its own `viewport`. Zoom belongs to the displayed SVG and is independent of the graph data. A factor of `2` means 200% magnification (two CSS pixels per SVG unit with the default aspect ratio).
+
+```ts
+diagram.viewport.setZoomFactor(2)                 // Center on the current viewport.
+diagram.viewport.setZoomFactor(1.5, { x: 80, y: 40 }) // Keep this diagram point stationary.
+console.log(diagram.viewport.zoomFactor)
+diagram.fitToContent()
+```
+
+Set the zoom after the SVG has a rendered size. An explicit zoom persists across graph redraws. For wheel zoom around the cursor, middle/right drag to pan and background rectangle selection, call `diagram.enableViewport()` after the first render. Programmatic zoom also works without gestures. Use `diagram.viewport.onChange(() => updateLabel(diagram.viewport.zoomFactor))` to update a control when the viewBox or rendered size changes. The method returns an unsubscribe function. Disposing the diagram also releases its observers.
+
+For custom editors, `bindNodeDrag` handles pointer capture and cancellation, and `editNodeTitle` edits a multiline label in SVG coordinates. Call `exportSVG(name)` or `exportPNG(name)` to download the current view.
 
 ### Style the diagram
 

@@ -17,5 +17,7 @@ export function showSelection(host: HTMLElement, output: HTMLOutputElement) {
   graph.addVertex(request)
   graph.addVertex(review)
   graph.createEdge(request, review, '2 days later')
+  diagram.render()
+  diagram.enableViewport()
   return diagram
 }

@@ -2,6 +2,8 @@ import type { AGraph, GraphEvents, IEdge, IVertex } from '@avensio/graph'
 import { connection, setAttributes, svg, textWidth, titleLines, type NodeBox } from './svg.js'
 import stylesheet from './style.css?inline'
 
+export { Edge, Graph, Vertex } from '@avensio/graph'
+export type { IEdge, IVertex } from '@avensio/graph'
 export type { NodeBox } from './svg.js'
 
 export interface DiagramOptions<V extends IVertex<unknown>, E extends IEdge<unknown>> {

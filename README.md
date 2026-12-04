@@ -3,12 +3,11 @@
 Interactive SVG views for graphs from `@avensio/graph`. Vertices and edges keep their graph identity. The view handles drawing, focus and selection.
 
 ```sh
-pnpm add @avensio/diagrams @avensio/graph
+pnpm add @avensio/diagrams
 ```
 
 ```ts
-import { Graph } from '@avensio/graph'
-import { Diagram } from '@avensio/diagrams'
+import { Diagram, Graph } from '@avensio/diagrams'
 
 const graph = new Graph()
 const start = graph.createVertex('Start')

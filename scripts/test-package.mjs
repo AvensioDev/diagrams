@@ -1,9 +1,21 @@
 import assert from 'node:assert/strict'
 import { access, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { runInNewContext } from 'node:vm'
 
 const manifest = JSON.parse(await readFile('package.json', 'utf8'))
 for (const file of [manifest.browser, ...Object.values(manifest.exports['.'])]) await access(file)
 const esm = await import(manifest.name)
-const cjs = createRequire(import.meta.url)(manifest.name)
-for (const entry of [esm, cjs]) assert.equal(typeof entry.Diagram, 'function')
+const require = createRequire(import.meta.url)
+const cjs = require(manifest.name)
+const graphEsm = await import('@avensio/graph')
+const graphCjs = require('@avensio/graph')
+for (const name of ['Graph', 'Vertex', 'Edge']) {
+  assert.equal(esm[name], graphEsm[name])
+  assert.equal(cjs[name], graphCjs[name])
+}
+const browser = {}
+runInNewContext(await readFile(manifest.browser, 'utf8'), browser)
+for (const name of ['Diagram', 'Graph', 'Vertex', 'Edge']) {
+  for (const entry of [esm, cjs, browser.diagrams]) assert.equal(typeof entry[name], 'function')
+}

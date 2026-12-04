@@ -3,10 +3,12 @@
 Render a graph in an HTML container or an existing SVG element. Click a node or focus it with Tab and press Enter or Space to select it.
 
 ```sh
-pnpm add @avensio/diagrams @avensio/graph
+pnpm add @avensio/diagrams
 ```
 
-Import `Diagram` from `@avensio/diagrams` and `Graph` from `@avensio/graph`. The library embeds its default stylesheet. In Vue, construct the view in `onMounted` with a template ref. Removing its host also removes the view and its element listeners.
+Import `Diagram`, `Graph`, `Vertex` and `Edge` from `@avensio/diagrams`. The package re-exports the graph classes and installs `@avensio/graph` automatically. Applications with an existing graph can pass it directly to the view.
+
+The library embeds its default stylesheet. In Vue, construct the view in `onMounted` with a template ref. Removing its host also removes the view and its element listeners.
 
 | Option | Use |
 | --- | --- |

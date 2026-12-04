@@ -1,5 +1,4 @@
-import { Graph } from '@avensio/graph'
-import { Diagram } from '@avensio/diagrams'
+import { Diagram, Graph } from '@avensio/diagrams'
 
 export function showSelection(host: HTMLElement, output: HTMLOutputElement) {
   const graph = new Graph()

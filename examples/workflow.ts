@@ -1,5 +1,4 @@
-import { Edge, Graph } from '@avensio/graph'
-import { Diagram } from '@avensio/diagrams'
+import { Diagram, Edge, Graph } from '@avensio/diagrams'
 import './workflow.css'
 
 export function showWorkflow(host: HTMLElement) {

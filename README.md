@@ -18,12 +18,15 @@ const review = graph.createVertex('Review')
 graph.addVertex(start)
 graph.addVertex(review)
 graph.createEdge(start, review, '2 days later')
+diagram.arrangeHierarchy(start, { direction: 'down', spacingY: 96 })
 ```
 
 Create the view after the host mounts and call `diagram.dispose()` on teardown. Graph events refresh the SVG. After assigning data or changing external layout state, call `diagram.render()`. An existing graph can be passed as the second constructor argument.
+
+Use `arrangeHierarchy(root, options)` to position a branch in the current view. It follows outgoing edges and uses the rendered card sizes. Choose `right`, `left`, `up` or `down`. Applications can also keep their own coordinates or supply a `layout` callback.
 
 Read the current magnification with `diagram.viewport.zoomFactor` or set it with `diagram.viewport.setZoomFactor(2)` for 200%. Each subdiagram and filtered view zooms independently.
 
 Default styles are embedded. Set CSS variables on the host, use `nodeClass` and `edgeClass` for individual elements, or pass an HTML card renderer. A `VertexEmitter` can choose a renderer by node type. Configure `contextMenu` for actions on nodes, edges or the background. The callbacks receive the original graph objects.
 
-Run `pnpm install` and `pnpm dev` in the package checkout. The English examples at the Vite root cover keyboard selection, context menus and inserting a step in a three-card approval workflow. Both examples ship in the tarball. [Examples and source](./examples/) · [API, styling and subdiagrams](https://docs.avensio.de/packages/diagrams/docs/)
+Run `pnpm install` and `pnpm dev` in the package checkout. The English examples at the Vite root cover a branching request, keyboard selection, context menus and inserting a step in a three-card approval workflow. Both examples ship in the tarball. [Examples and source](./examples/) · [API, styling and subdiagrams](https://docs.avensio.de/packages/diagrams/docs/)

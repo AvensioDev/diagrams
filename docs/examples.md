@@ -11,9 +11,9 @@ pnpm install
 pnpm dev
 ```
 
-## Select a node
+## Select a node in a request hierarchy
 
-The HTML page passes a host and an output element. Select either vertex to see its title. Open its context menu to show the same vertex’s ID, or scroll over the diagram to zoom around the cursor.
+The HTML page passes a host and an output element. The request branches into a review and an archive step. The example uses the downward hierarchy layout. Select any vertex to see its title. Open its context menu to show the same vertex’s ID, or scroll over the diagram to zoom around the cursor.
 
 <Example />
 

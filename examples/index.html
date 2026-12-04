@@ -1,20 +1,64 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Avensio Diagrams</title>
-<style>
-  body { margin: 2rem auto; padding: 0 1rem; max-width: 62rem; color: #162e40; font: 1rem system-ui; }
-  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2rem; }
-</style>
-<main>
-<section><h1>Request hierarchy</h1><p>Select a branch, right-click for its ID, or scroll over the diagram to zoom.</p><div id="selection"></div><p>Selected node: <output>–</output></p></section>
-<section><h1>Approval workflow</h1><p>Use a connection’s plus button to insert a step.</p><div id="workflow"></div></section>
-</main>
-<script type="module">
-  import { showSelection } from './selection.ts'
-  import { showWorkflow } from './workflow.ts'
-  showSelection(document.querySelector('#selection'), document.querySelector('output'))
-  showWorkflow(document.querySelector('#workflow'))
-</script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Avensio Diagrams Playground</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f7f6; color: #172f32; font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 82rem; margin: auto; padding: clamp(1rem, 3vw, 3rem); }
+    h1 { font-size: clamp(2rem, 4vw, 3.2rem); margin: 0 0 1.5rem; letter-spacing: -.045em; line-height: 1.12; }
+    .examples { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); align-items: start; gap: 1.25rem; }
+    section { min-width: 0; border: 1px solid #cedad6; border-radius: 14px; background: white; }
+    header { padding: 1rem 1.25rem; }
+    h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.025em; }
+    p { margin: .25rem 0 0; color: #3c5555; }
+    .canvas { border-top: 1px solid #d6e0dd; background: radial-gradient(circle, #cddbd6 1px, transparent 1px) 0 0 / 18px 18px, #f8faf9; }
+    #selection { --av-selection: #00756a; border-radius: 0 0 14px 14px; }
+    #selection svg.av-diagram { width: 100%; height: clamp(22rem, 35vw, 32rem); }
+    .request-root .av-card { --av-card: #e0f3ed; }
+    #workflow { border-radius: 0 0 14px 14px; padding: 1rem; }
+    #workflow svg { margin: auto; }
+    .controls { padding: 0 1.25rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+    .controls label { min-width: 0; overflow-wrap: anywhere; }
+    output { font-weight: 650; }
+    .layout-menu { border: 1px solid #18594f; border-radius: 7px; padding: .5rem .85rem; background: #18594f; color: white; font: inherit; font-weight: 600; cursor: pointer; }
+    .av-context-menu .context-menu-action-button { font-size: 1.15rem; }
+    .layout-menu:hover { background: #103f38; }
+    .layout-menu:focus-visible { outline: 3px solid #8743ab; outline-offset: 3px; }
+    @media (max-width: 54rem) { .examples { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Diagrams playground</h1>
+    <div class="examples">
+      <section>
+        <header>
+          <h2>Request hierarchy</h2>
+          <p>Right-click <strong>Review</strong> to rearrange its two outcomes. Use the layout menu to try a radial tree.</p>
+        </header>
+        <div class="controls">
+          <button type="button" class="layout-menu">Layout menu</button>
+          <label>Selected: <output>None</output></label>
+        </div>
+        <div id="selection" class="canvas"></div>
+      </section>
+      <section>
+        <header>
+          <h2>Approval workflow</h2>
+          <p>Use a connection’s plus button or its context menu to insert a step.</p>
+        </header>
+        <div id="workflow" class="canvas"></div>
+      </section>
+    </div>
+  </main>
+  <script type="module">
+    import { showSelection } from './selection.ts'
+    import { showWorkflow } from './workflow.ts'
+    showSelection(document.querySelector('#selection'), document.querySelector('output'), document.querySelector('.layout-menu'))
+    showWorkflow(document.querySelector('#workflow'))
+  </script>
+</body>
 </html>

@@ -6,15 +6,27 @@ import { showWorkflow } from '../../examples/workflow'
 const props = defineProps<{ workflow?: boolean }>()
 const host = ref<HTMLElement>()
 const output = ref<HTMLOutputElement>()
+const menuButton = ref<HTMLButtonElement>()
 let view: ReturnType<typeof showSelection> | ReturnType<typeof showWorkflow>
 onBeforeUnmount(() => view?.dispose())
 onMounted(() => {
   if (props.workflow) view = showWorkflow(host.value!)
-  else view = showSelection(host.value!, output.value!)
+  else view = showSelection(host.value!, output.value!, menuButton.value!)
 })
 </script>
 
 <template>
-  <div ref="host" lang="en"></div>
-  <p v-if="!workflow">Selected node: <output ref="output">—</output></p>
+  <div v-if="!workflow" class="controls" lang="en">
+    <button ref="menuButton" type="button">Layout menu</button>
+    <label>Selected: <output ref="output">None</output></label>
+  </div>
+  <div ref="host" lang="en" :class="{ 'request-hierarchy': !workflow }"></div>
 </template>
+
+<style scoped>
+.request-hierarchy :deep(svg.av-diagram) { width: 100%; height: clamp(20rem, 38vw, 28rem); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem; }
+.controls button { border: 1px solid var(--vp-c-divider); padding: .3rem .8rem; border-radius: 6px; background: var(--vp-c-default-soft); }
+.controls button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
+.controls label { overflow-wrap: anywhere; }
+</style>

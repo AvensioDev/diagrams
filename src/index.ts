@@ -1,11 +1,14 @@
 import { Graph, type Vertex, type Edge, AGraph, type GraphProperties, type GraphEvents, type IEdge, type IVertex } from '@avensio/graph'
 import { connection, setAttributes, svg, textWidth, titleLines, type NodeBox } from './svg.js'
+import { layoutHierarchy, type HierarchyLayoutOptions } from './layout.js'
+import type { DiagramPoint } from './point.js'
 import stylesheet from './style.css?inline'
 
 export { Edge, Graph, Vertex, VertexEmitter } from '@avensio/graph'
 export type { IEdge, IVertex, NodeRenderer, EmitterContext } from '@avensio/graph'
 export type { NodeBox } from './svg.js'
 
+export * from './layout.js'
 export * from './camera.js'
 export * from './edges.js'
 export * from './ContextMenu.js'
@@ -71,7 +74,7 @@ function activate(group: SVGGElement, run: () => void) {
   })
 }
 
-type NodeView<V> = DiagramNode & { vertex: V, index: number, className?: string, card?: SVGForeignObjectElement }
+type NodeView<V> = DiagramNode & { vertex: V, index: number, position?: DiagramPoint, className?: string, card?: SVGForeignObjectElement }
 type EdgeView<E> = { edge: E, className?: string, group: SVGGElement, path: SVGPathElement, label: SVGTextElement, action?: SVGGElement }
 
 /** Interactive SVG diagram with an owned or supplied graph and view-local selection. */
@@ -188,6 +191,38 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
     return view
   }
 
+  /** Arrange the visible descendants of a vertex using this view's card dimensions. */
+  arrangeHierarchy(root: V, options: HierarchyLayoutOptions<V> = {}): Map<V, DiagramPoint> {
+    if (this.redrawPending) this.draw()
+    if (this.nodes.get(root.uuid!)?.vertex !== root) return new Map()
+    const children = new Map<V, V[]>()
+    for (const edge of this.graph.edges) {
+      const from = this.nodes.get(edge.from.uuid!)?.vertex
+      const to = this.nodes.get(edge.to.uuid!)?.vertex
+      if (!from || !to) continue
+      const row = children.get(from)
+      if (row) row.push(to)
+      else children.set(from, [to])
+    }
+    const positions = layoutHierarchy(root, node => children.get(node) ?? [], node => {
+      const view = this.nodes.get(node.uuid!)!
+      return { ...view.box, z: view.position?.z ?? node.point?.z }
+    }, options)
+    this.applyLayoutPositions(positions)
+    return positions
+  }
+
+  protected applyLayoutPositions(positions: ReadonlyMap<V, DiagramPoint>) {
+    for (const [vertex, point] of positions) this.nodes.get(vertex.uuid!)!.position = { ...point }
+    if (positions.size) this.draw()
+  }
+
+  /** Resume using the layout callback and graph coordinates in this view. */
+  resetLayout() {
+    for (const view of this.nodes.values()) view.position = undefined
+    this.draw()
+  }
+
   enableViewport(options: ViewportOptions = {}) {
     this.viewport.enable({
       ...options,
@@ -270,14 +305,16 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
         this.nodes.set(id, view)
         activate(group, () => this.select(this.nodes.get(id)!.vertex))
       }
-      if (view.vertex !== vertex && this.selection.delete(view.vertex)) {
-        view.group.setAttribute('aria-pressed', 'false')
-        selectionChanged = true
+      if (view.vertex !== vertex) {
+        view.position = undefined
+        if (this.selection.delete(view.vertex)) {
+          view.group.setAttribute('aria-pressed', 'false')
+          selectionChanged = true
+        }
       }
       view.vertex = vertex
       view.index = index++
-      this.drawNode(view, nextY)
-      nextY = view.box.y + view.box.height + 104
+      nextY = this.drawNode(view, nextY) + view.box.height + 104
     }
     for (const [id, view] of this.nodes) {
       if (liveNodes.has(id)) continue
@@ -351,8 +388,9 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
     const card = typeof renderer === 'function' ? renderer(vertex) : renderer?.emit(vertex)
     const lines = titleLines(title, width - 28)
     const height = Math.max(layout?.height ?? 60, card ? 0 : lines.length * 22 + 20)
-    const x = layout?.x ?? vertex.point?.x ?? 0
-    const y = layout?.y ?? vertex.point?.y ?? nextY
+    const x = view.position?.x ?? layout?.x ?? vertex.point?.x ?? 0
+    const baseY = layout?.y ?? vertex.point?.y ?? nextY
+    const y = view.position?.y ?? baseY
     view.box = { x, y, width, height }
     setAttributes(rect, { x, y, width, height })
     group.setAttribute('aria-label', title)
@@ -377,6 +415,7 @@ export class Diagram<Data = Record<string, unknown>, V extends IVertex<Data> = V
         return span
       }))
     }
+    return baseY
   }
 
   private drawEdge(view: EdgeView<E>) {

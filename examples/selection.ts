@@ -14,10 +14,13 @@ export function showSelection(host: HTMLElement, output: HTMLOutputElement) {
   const { graph } = diagram
   const request = graph.createVertex('Request\nreceived')
   const review = graph.createVertex('Review')
+  const archive = graph.createVertex('File a copy')
   graph.addVertex(request)
   graph.addVertex(review)
+  graph.addVertex(archive)
   graph.createEdge(request, review, '2 days later')
-  diagram.render()
+  graph.createEdge(request, archive, 'Immediately')
+  diagram.arrangeHierarchy(request, { direction: 'down', spacingY: 104 })
   diagram.enableViewport()
   return diagram
 }

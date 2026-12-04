@@ -36,6 +36,28 @@ For a second view of existing data, use `approval.createView(host, vertex => ver
 
 Selection and layout belong to each display. Graph events schedule one redraw per view per microtask. Call `render()` after directly assigning a title or changing layout settings to refresh the diagram and its filtered views immediately. Call `dispose()` on the parent to release its SVG, nested diagrams, views, menus and subscriptions. Graph data stays available to the application.
 
+## Hierarchical layouts
+
+Call `arrangeHierarchy` on any diagram or filtered view to arrange the visible descendants of a vertex. The root anchors the branch at its current position. The default balanced layout grows to the right and reserves space for the actual card sizes in each subtree.
+
+```ts
+const positions = diagram.arrangeHierarchy(request, { direction: 'down', spacingX: 48, spacingY: 96 })
+```
+
+The returned map contains a diagram point for each moved vertex. The view keeps these positions across redraws. Call the method again after changing the branch or resizing its cards. Call `diagram.resetLayout()` to resume positioning from the graph and the view's `layout` callback. Each call acts on one view. Other views keep their positions.
+
+The layout follows edges from `from` to `to` and visits visible vertices breadth-first in graph edge order. When paths converge, the first parent at the shortest distance determines placement. A cycle terminates at the first revisit. Every connection continues to render, including connections outside the computed tree.
+
+| Strategy | Placement |
+| --- | --- |
+| `balanced` (default) | Distribute subtrees in separate lanes. Choose `left`, `right`, `up` or `down` and adjust `spacingX` and `spacingY` in SVG units. |
+| `rows` | Place siblings right to left starting from the supplied `viewportWidth`. |
+| `columns` | Align successive generations to the right using sibling widths. Set `rootSiblingWidth` when arranging part of an existing column. |
+| `centered` | Center each sibling row below its parent. Supply `measureWidth(vertex)` to base spacing on content width. |
+| `radial` | Place each generation on a ring around the root, with an angular sector for each subtree. To position siblings around their individual parent, supply `ring(vertex, index, siblingCount)` to choose their radius and angle in radians. |
+
+For a domain-specific hierarchy or persisted coordinates, import `layoutHierarchy` from `@avensio/diagrams`. Pass the root, a function returning its ordered children, a function returning each node's bounds and the same layout options. The function works on your original nodes and returns their positions without touching the DOM. Mindmap uses this API to preserve topic ordering and save the resulting coordinates.
+
 ## Cards, connections and interaction
 
 | Option | Use |

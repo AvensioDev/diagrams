@@ -10,12 +10,12 @@ const require = createRequire(import.meta.url)
 const cjs = require(manifest.name)
 const graphEsm = await import('@avensio/graph')
 const graphCjs = require('@avensio/graph')
-for (const name of ['Graph', 'Vertex', 'Edge']) {
+for (const name of ['Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
   assert.equal(esm[name], graphEsm[name])
   assert.equal(cjs[name], graphCjs[name])
 }
 const browser = {}
 runInNewContext(await readFile(manifest.browser, 'utf8'), browser)
-for (const name of ['Diagram', 'Graph', 'Vertex', 'Edge']) {
+for (const name of ['Diagram', 'ContextMenu', 'DiagramViewport', 'Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
   for (const entry of [esm, cjs, browser.diagrams]) assert.equal(typeof entry[name], 'function')
 }

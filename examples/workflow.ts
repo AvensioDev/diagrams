@@ -1,43 +1,63 @@
-import { Diagram, Edge, Graph } from '@avensio/diagrams'
+import { Diagram, VertexEmitter, type Vertex } from '@avensio/diagrams'
 import './workflow.css'
 
-export function showWorkflow(host: HTMLElement) {
-  const graph = new Graph<{ team: string }>()
-  const steps = [
-    graph.createVertex('Anfrage erfassen', undefined, { team: 'Service' }),
-    graph.createVertex('Angebot prüfen', undefined, { team: 'Vertrieb' }),
-    graph.createVertex('Freigabe erteilen', undefined, { team: 'Leitung' }),
-  ]
-  for (const step of steps) graph.addVertex(step)
-  graph.createEdge(steps[0], steps[1], '2 Tage später')
-  graph.createEdge(steps[1], steps[2], 'Nach Prüfung')
+interface Step {
+  kind: 'task' | 'approval'
+  team: string
+}
 
-  const diagram = new Diagram(host, graph, {
+function card(kind: string, team: string, title: string) {
+  const element = document.createElement('article')
+  element.className = 'workflow-card workflow-' + kind
+  const owner = document.createElement('small')
+  owner.textContent = team
+  const heading = document.createElement('strong')
+  heading.textContent = title
+  element.append(owner, heading)
+  return element
+}
+
+export function showWorkflow(host: HTMLElement) {
+  const steps: Vertex<Step>[] = []
+  const cards = new VertexEmitter<Step, HTMLElement>()
+  cards.register({
+    match: node => node.data?.kind === 'approval',
+    render: node => card('approval', 'Approval · ' + node.data?.team, node.title ?? ''),
+    priority: 1,
+  })
+  cards.register({
+    match: () => true,
+    render: node => card('task', node.data?.team ?? '', node.title ?? ''),
+  })
+
+  const diagram = new Diagram<Step>(host, {
     layout: vertex => ({ x: 0, y: steps.indexOf(vertex) * 156, width: 248, height: 74 }),
-    renderNode(vertex) {
-      const card = document.createElement('article')
-      card.className = 'workflow-card'
-      const team = document.createElement('small')
-      team.textContent = vertex.data?.team ?? ''
-      const title = document.createElement('strong')
-      title.textContent = vertex.title
-      card.append(team, title)
-      return card
-    },
+    renderNode: cards,
     edgeAction: {
-      label: 'Schritt einfügen',
+      label: 'Insert step',
       run(edge) {
-        const step = graph.createVertex('Zwischenprüfung', undefined, { team: 'Qualität' })
-        steps.splice(steps.findIndex(vertex => vertex.uuid === edge.to.uuid), 0, step)
+        const index = steps.findIndex(vertex => vertex.uuid === edge.to.uuid)
+        const step = graph.createVertex('Quality check', undefined, { kind: 'task', team: 'Quality' })
+        const previous = steps[index - 1], next = steps[index]
         graph.removeEdge(edge)
         graph.addVertex(step)
-        graph.addEdge(new Edge({ from: edge.from, to: step, title: edge.title }))
-        graph.addEdge(new Edge({ from: step, to: edge.to, title: 'Danach' }))
+        steps.splice(index, 0, step)
+        graph.createEdge(previous, step, edge.title)
+        graph.createEdge(step, next, 'Then')
         diagram.render()
         diagram.select(step)
         diagram.getNode(step.uuid)?.group.focus()
       },
     },
   })
+  const { graph } = diagram
+  steps.push(
+    graph.createVertex('Record request', undefined, { kind: 'task', team: 'Service' }),
+    graph.createVertex('Review offer', undefined, { kind: 'task', team: 'Sales' }),
+    graph.createVertex('Approve offer', undefined, { kind: 'approval', team: 'Management' }),
+  )
+  for (const step of steps) graph.addVertex(step)
+  graph.createEdge(steps[0], steps[1], '2 days later')
+  graph.createEdge(steps[1], steps[2], 'After review')
   return diagram
 }

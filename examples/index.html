@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Avensio Diagrams</title>
@@ -8,8 +8,8 @@
   main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2rem; }
 </style>
 <main>
-<section><h1>Knotenauswahl</h1><div id="selection"></div><p>Ausgewählt: <output>–</output></p></section>
-<section><h1>Freigabeablauf</h1><div id="workflow"></div></section>
+<section><h1>Node selection</h1><p>Select a node, or open its context menu to show its ID.</p><div id="selection"></div><p>Selected node: <output>–</output></p></section>
+<section><h1>Approval workflow</h1><p>Use a connection’s plus button to insert a step.</p><div id="workflow"></div></section>
 </main>
 <script type="module">
   import { showSelection } from './selection.ts'

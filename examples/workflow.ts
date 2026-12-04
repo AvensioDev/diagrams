@@ -1,4 +1,4 @@
-import { Diagram, VertexEmitter, type Vertex } from '@avensio/diagrams'
+import { Diagram, VertexEmitter, type Edge, type Vertex } from '@avensio/diagrams'
 import './workflow.css'
 
 interface Step {
@@ -33,23 +33,28 @@ export function showWorkflow(host: HTMLElement) {
   const diagram = new Diagram<Step>(host, {
     layout: vertex => ({ x: 0, y: steps.indexOf(vertex) * 156, width: 248, height: 74 }),
     renderNode: cards,
-    edgeAction: {
-      label: 'Insert step',
-      run(edge) {
-        const index = steps.findIndex(vertex => vertex.uuid === edge.to.uuid)
-        const step = graph.createVertex('Quality check', undefined, { kind: 'task', team: 'Quality' })
-        const previous = steps[index - 1], next = steps[index]
-        graph.removeEdge(edge)
-        graph.addVertex(step)
-        steps.splice(index, 0, step)
-        graph.createEdge(previous, step, edge.title)
-        graph.createEdge(step, next, 'Then')
-        diagram.render()
-        diagram.select(step)
-        diagram.getNode(step.uuid)?.group.focus()
-      },
+    edgeAction: { label: 'Insert step', run: insertStep },
+    contextMenu(target) {
+      return target.kind === 'edge'
+        ? [{ kind: 'action', label: 'Insert step', handler: () => insertStep(target.edge) }]
+        : []
     },
   })
+
+  function insertStep(edge: Edge<Step>) {
+    const index = steps.findIndex(vertex => vertex.uuid === edge.to.uuid)
+    const step = graph.createVertex('Quality check', undefined, { kind: 'task', team: 'Quality' })
+    const previous = steps[index - 1], next = steps[index]
+    graph.removeEdge(edge)
+    graph.addVertex(step)
+    steps.splice(index, 0, step)
+    graph.createEdge(previous, step, edge.title)
+    graph.createEdge(step, next, 'Then')
+    diagram.render()
+    diagram.select(step)
+    diagram.getNode(step.uuid)?.group.focus()
+  }
+
   const { graph } = diagram
   steps.push(
     graph.createVertex('Record request', undefined, { kind: 'task', team: 'Service' }),

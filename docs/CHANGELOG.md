@@ -3,4 +3,4 @@
 ## v1.0.0
 
 - Initial release with interactive SVG graph rendering, custom cards, node selection and connection actions.
-- Diagram creates the graph for the root and its filtered subdiagrams. Add configurable menus, per-type card emitters, viewport gestures, selection and image export.
+- Each diagram and subdiagram creates its own graph. Filtered views can share an existing graph. Add configurable menus, per-type card emitters, viewport gestures, selection and image export.

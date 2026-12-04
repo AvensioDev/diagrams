@@ -1,6 +1,6 @@
 # @avensio/diagrams
 
-Create an interactive SVG diagram with its own graph. Diagram and its subdiagrams share the same vertices, edges and IDs. Each view controls its own layout, selection, cards and menus.
+Create an interactive SVG diagram with its own graph. Each call to `diagram.createSubdiagram(host)` creates an empty graph with its own vertex and edge sets. Use `diagram.createView(host, predicate)` to display a filtered view of an existing graph. Each display controls its own layout, selection, cards and menus.
 
 ```sh
 pnpm add @avensio/diagrams

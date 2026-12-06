@@ -35,7 +35,7 @@ export class DiagramViewport {
     return Number.isFinite(scale) && scale > 0 ? scale : 1
   }
 
-  /** Horizontal viewBox units per CSS pixel, as used by the original Mindmap API. */
+  /** Horizontal viewBox units per CSS pixel. */
   get horizontalUnitsPerPixel() {
     const width = this.canvas.clientWidth
     return width > 0 && this.viewBox.width > 0 ? this.viewBox.width / width : 1

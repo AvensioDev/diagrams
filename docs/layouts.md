@@ -34,3 +34,11 @@ Commands that arrange all branches start with visible vertices that have no inco
 Editors that subclass `Diagram` can override `hierarchySource()` to supply domain roots, children, siblings, selection and card measurements. Override `applyLayoutPositions()` to persist the result.
 
 For a domain-specific hierarchy or persisted coordinates, import `layoutHierarchy` from `@avensio/diagrams`. Pass the root, a function returning its ordered children, a function returning each node's bounds and the same layout options. The function works on your original nodes and returns their positions without touching the DOM.
+
+## Directed acyclic graphs
+
+`diagram.arrangeDag({ direction: 'right', spacingX: 88, spacingY: 44 })` arranges every visible vertex, including isolated cards. Each card appears one layer beyond its last predecessor. A layer accounts for the widest or tallest rendered card. The cross-axis order follows the average center of a card’s predecessors, with insertion order breaking ties.
+
+For a filtered view, only edges whose endpoints are both visible affect the result. Repeated links between the same pair count once. The layout reads edges from `from` to `to` and throws a `RangeError` on cycles before changing any positions. It leaves the graph’s coordinates and incident edges intact. Call `resetLayout()` to restore the previous coordinate source.
+
+The DOM-independent `layoutDag(nodes, childrenOf, boundsOf, options)` takes an iterable of nodes, a callback returning each node’s successors and a callback returning its measured bounds. It returns a map from node to point. Choose `left`, `right`, `up` or `down`. Keep the returned coordinates in separate view state if the application needs to persist them.

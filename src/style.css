@@ -67,3 +67,36 @@
   stroke-width: 4;
   stroke-dasharray: 6 3;
 }
+
+.av-diagram .av-port[role=button] {
+  cursor: crosshair;
+  touch-action: none;
+  outline: none;
+}
+.av-diagram .av-pin {
+  fill: var(--av-port-input, var(--av-card, #f8fafc));
+  stroke: var(--av-port, #165ab5);
+  stroke-width: 2;
+}
+.av-diagram .av-port[data-direction=output] .av-pin {
+  fill: var(--av-port, #165ab5);
+}
+.av-diagram .av-port[aria-pressed=true] .av-pin,
+.av-diagram .av-port:focus-visible .av-pin,
+.av-diagram .av-port[role=button]:hover .av-pin {
+  stroke: var(--av-focus, #77269b);
+  stroke-width: 5;
+}
+.av-diagram .av-preview {
+  stroke: var(--av-port, #165ab5);
+  stroke-dasharray: 6 4;
+}
+.av-diagram .av-status text {
+  font: 600 12px system-ui, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--av-status, var(--av-text, #162e40));
+}
+.av-diagram .av-status rect {
+  fill: var(--av-progress, #165ab5);
+}

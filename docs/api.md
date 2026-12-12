@@ -20,6 +20,39 @@ Pass an HTML container or an SVG element to `new Diagram(host, options)`. Add ve
 | `routeEdge(edge, from, to)` | Return an SVG path `d` and the connection label/action anchor `x, y`, using the actual card bounds. |
 | `autoFit` | Defaults to true. Use false on an SVG with an application-controlled viewBox, e.g. for pan and zoom. |
 
+## Ports and connection requests
+
+Port IDs are unique per vertex and direction. An application can localize the accessible name of a port through its `label`. The library passes the optional `type` through to validation and exposes it as `data-type`.
+
+```ts
+import { Diagram, type Edge } from '@avensio/diagrams'
+
+const endpoints = new Map<Edge, { from: string, to: string }>()
+const diagram = new Diagram(host, {
+  keyboardNavigation: true,
+  ports: () => [
+    { id: 'value', label: 'Value input', direction: 'input', type: 'number' },
+    { id: 'result', label: 'Result output', direction: 'output', type: 'number' },
+  ],
+  validateConnection({ from, to }) {
+    if (from.vertex === to.vertex) return 'Choose another card'
+    return from.port.type === to.port.type || 'Choose a compatible input'
+  },
+  onInvalidConnection(_request, reason) { console.warn(reason) },
+  onConnect({ from, to }) {
+    const edge = diagram.graph.createEdge(from.vertex, to.vertex, '')
+    endpoints.set(edge, { from: from.port.id, to: to.port.id })
+  },
+  edgePorts: edge => endpoints.get(edge),
+})
+```
+
+With `onConnect`, select one port and then the opposite port by click or with Tab and Enter or Space. You can also drag from one port to the other. Escape cancels the gesture. The application receives a request oriented from output to input in either direction. A validation result of `false` or a diagnostic string rejects it. Only the application commits edits. Without `onConnect`, ports are display-only. The optional `routeEdge` callback takes priority over port routing. If endpoints are missing, the edge uses the normal card anchors.
+
+Keyboard navigation is opt-in. The arrow keys move focus spatially among visible cards. Home and End focus the first and last card. Enter and Space select the focused card. The viewport pans to reveal cards outside the view.
+
+Set `nodeStatus: vertex => ({ label: 'Processing', progress: 0.4 })` to reserve a footer with a text label and optional progress from 0 to 1. Return `undefined` to hide the footer. Call `diagram.updateVertex(vertex)` after a change. The CSS variables `--av-status`, `--av-progress`, `--av-port` and `--av-port-input` control colors. The footer text also appears in the accessible name. Size HTML cards to fit their container, which reserves 26 units for an active footer.
+
 ## Zoom and viewport
 
 Every diagram, subdiagram and filtered view has its own `viewport`. Zoom belongs to the displayed SVG and is independent of the graph data. A factor of `2` means 200% magnification (two CSS pixels per SVG unit with the default aspect ratio).

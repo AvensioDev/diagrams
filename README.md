@@ -25,6 +25,8 @@ Create the view after the host mounts and call `diagram.dispose()` on teardown. 
 
 Use `arrangeHierarchy(root, options)` to position a branch in the current view. It follows outgoing edges and uses the rendered card sizes. Choose `right`, `left`, `up` or `down`. After selecting a node, `diagram.arrangeDescendants('down')` arranges its branch. To center sibling rows across all branches, call `diagram.orderHierarchically2()`. Applications can also keep their own coordinates or supply a `layout` callback.
 
+For graphs with shared successors use `diagram.arrangeDag()`. Add `ports`, `edgePorts`, `validateConnection` and `onConnect` to accept mouse, touch and keyboard connection requests. Set `keyboardNavigation: true` to move between cards with the arrow keys. Display a status and optional progress fraction with `nodeStatus`. [Ports and keyboard example](./docs/api.md#ports-and-connection-requests) · [DAG layouts](./docs/layouts.md#directed-acyclic-graphs)
+
 Read the current magnification with `diagram.viewport.zoomFactor` or set it with `diagram.viewport.setZoomFactor(2)` for 200%. Each subdiagram and filtered view zooms independently.
 
 Default styles are embedded. Set CSS variables on the host, use `nodeClass` and `edgeClass` for individual elements, or pass an HTML card renderer. A `VertexEmitter` can choose a renderer by node type. Configure `contextMenu` for actions on nodes, edges or the background. The callbacks receive the original graph objects.

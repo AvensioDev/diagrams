@@ -90,7 +90,7 @@ export class DiagramViewport {
       if (inNestedDiagram(event.target)) return
       if (event.button === 1 || event.button === 2) {
         this.panning = true
-      } else if (event.button === 0 && !(event.target as Element).closest('[data-vertex], [data-edge], foreignObject')) {
+      } else if (event.button === 0 && !(event.target as Element).closest('[data-vertex], [data-edge], [data-port], foreignObject')) {
         this.selecting = true
         this.start = this.getWorldPointFromEvent(event)
         this.updateRect(event)

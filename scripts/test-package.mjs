@@ -16,9 +16,16 @@ for (const name of ['Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
 }
 const browser = {}
 runInNewContext(await readFile(manifest.browser, 'utf8'), browser)
-for (const name of ['Diagram', 'layoutDag', 'layoutLayered', 'ContextMenu', 'DiagramViewport', 'Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
+for (const name of ['Diagram', 'DiagramEditor', 'perspective', 'spherePoint', 'layoutDag', 'layoutLayered', 'ContextMenu', 'DiagramViewport', 'Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
   for (const entry of [esm, cjs, browser.diagrams]) assert.equal(typeof entry[name], 'function')
 }
 for (const entry of [esm, cjs, browser.diagrams]) {
-  for (const method of ['arrangeLayered', 'arrangeDag']) assert.equal(typeof entry.Diagram.prototype[method], 'function')
+  for (const method of ['arrangeLayered', 'arrangeDag', 'addNode', 'connect', 'canConnect', 'disconnect',
+    'enableDragging', 'enableEditing', 'enableOrbit', 'mountControls', 'branch', 'positionOf', 'setPositions']) {
+    assert.equal(typeof entry.Diagram.prototype[method], 'function')
+  }
+}
+for (const file of ['index.html', 'map.ts', 'map.css', 'network.ts', 'network.css', 'ports.ts', 'ports.css',
+  'loop.ts', 'loop.css', 'selection.ts', 'selectionActions.ts', 'workflow.ts', 'workflow.css']) {
+  await access('examples/' + file)
 }

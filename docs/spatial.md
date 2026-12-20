@@ -1,0 +1,80 @@
+# Controls and 3D views
+
+## Overlay slots
+
+Mount controls after arranging the graph. The overlay lives in an HTML host outside the SVG, so its buttons keep their size during zoom and stay out of exports. Give the diagram a container with a stable size. The following example starts in 2D and switches cameras through a custom corner slot.
+
+```html
+<div id="sky"></div>
+<style>
+  #sky { position: relative; padding-block: 56px 132px; --av-control-bg: #223141; --av-control-text: #f0f8ff; }
+  #sky .av-diagram { width: 100%; height: 360px; }
+  #sky button:not([data-control]) { border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; color: white; background: #18594f; }
+</style>
+```
+
+```ts
+import { Diagram, type DiagramPoint, type OrbitController, type Vertex } from '@avensio/diagrams'
+
+const sky = new Diagram<DiagramPoint>(document.querySelector<HTMLElement>('#sky')!, {
+  layout: () => ({ width: 120, height: 48 }),
+  directed: () => false,
+})
+const sun = sky.addNode({ title: 'Sun', data: { x: 0, y: 0, z: 50 } })
+const east = sky.addNode({ title: 'East', data: { x: 220, y: -70, z: 120 } })
+const west = sky.addNode({ title: 'West', data: { x: -220, y: 70, z: -120 } })
+sky.connect(sun, east)
+sky.connect(sun, west)
+sky.arrangeHierarchy(sun, { direction: 'down' })
+sky.enableViewport()
+
+let orbit: OrbitController<Vertex<DiagramPoint>> | undefined
+const toggle = document.createElement('button')
+toggle.type = 'button'
+toggle.textContent = 'Show 3D'
+toggle.onclick = () => {
+  if (orbit) {
+    orbit.dispose()
+    orbit = undefined
+    toggle.textContent = 'Show 3D'
+  } else {
+    orbit = sky.enableOrbit({
+      position: vertex => vertex.data!,
+      weight: vertex => vertex === sun ? 1.2 : 1,
+      radius: 260,
+      distance: 1000,
+    })
+    toggle.textContent = 'Show 2D'
+  }
+}
+sky.mountControls({
+  slots: { topLeft: toggle },
+  actions: { reset: () => orbit ? orbit.reset() : sky.fitToContent() },
+  labels: { reset: 'Recenter' },
+})
+```
+
+| Corner | Default |
+| --- | --- |
+| `topLeft` and `bottomLeft` | Empty, available for controls or a selection summary |
+| `topRight` | Fit content and copy SVG markup |
+| `bottomRight` | Pan in four directions, reset the camera, zoom in and out |
+
+Pass an HTML element to replace a slot, `false` to hide it, or `defaults => ...` to return a wrapper containing the supplied buttons. The overlay mounts into the SVG's HTML parent by default. Supply `host` for a separate container. Use `actions` to override or disable individual buttons and `labels` to provide accessible names. The keys are `fit`, `copy`, `up`, `left`, `reset`, `right`, `down`, `zoomIn` and `zoomOut`.
+
+Fit measures the current content with the chosen `padding` in diagram units. Reset restores the camera captured at mount. Copy writes SVG text to the clipboard when the browser permits it. Set `--av-control-inset`, `--av-control-size`, `--av-control-bg`, `--av-control-text`, `--av-control-border` and `--av-control-hover` on the host. Reserve space near occupied corners with host padding or the SVG height. The function returned from `mountControls` removes the overlay. Remounting or disposing the diagram also removes it.
+
+## Rotate a graph
+
+`enableOrbit` projects three-dimensional points onto the SVG. It takes positions from `position(vertex, index, count)`, then `vertex.point`, then `spherePoint(index, count, radius)`. The camera reads coordinates in world units. The projected coordinates are card centers and the original 2D layout stays in the view.
+
+- Drag with the left button or a finger to rotate. Release to coast. Set `inertia: false` to disable coasting. Reduced-motion preferences also disable it.
+- Use the wheel to zoom and right-drag to pan with `enableViewport()`. Double-click to center a card. Hover to emphasize its incident links and neighbours. Set `hover: false` to leave highlighting to the application.
+- Call `rotate(yaw, pitch)` with angular increments in radians, `center(vertex)` to change the pivot or `reset()` to return to the initial orientation. Right-click uses the diagram's regular menu callbacks.
+- Call `orbit.dispose()` to restore the 2D positions, stacking order and zoom. Selection and graph edits stay with the diagram. Use a second `createView` when both cameras should be visible at once.
+
+`radius` controls the default sphere and depth fade. `distance` controls perspective and defaults to four times the radius. `target` sets a world-space pivot. `weight(vertex)` scales the card and text, and `edgeWeight(edge)` scales line width. Farther cards render first. The camera clips points behind its near plane. A custom `routeEdge` can override the default straight connection between projected outlines.
+
+The spatial view is for exploration. While it is active, left drag rotates, the port layer and 2D group frames are hidden, and the diagram editor's keyboard and double-click bindings are inactive. For custom rendering, `perspective(options)` returns a DOM-independent point projector. It returns `{ x, y, z, scale }` or `undefined` for a clipped point. SVG presentation needs no additional package or GPU runtime.
+
+Try the [interactive knowledge cloud](./examples#editable-mind-map).

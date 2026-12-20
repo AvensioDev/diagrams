@@ -49,6 +49,7 @@ export function showLoop(host: HTMLElement) {
 
   arrange()
   diagram.enableViewport()
+  diagram.enableDragging()
   direction.addEventListener('change', arrange)
   select.addEventListener('click', () => {
     diagram.selectMany([draft, review])

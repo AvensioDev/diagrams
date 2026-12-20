@@ -31,7 +31,7 @@ export function showWorkflow(host: HTMLElement) {
   })
 
   const diagram = new Diagram<Step>(host, {
-    layout: vertex => ({ x: 0, y: steps.indexOf(vertex) * 156, width: 248, height: 74 }),
+    layout: vertex => ({ x: 0, y: steps.indexOf(vertex) * 184, width: 248, height: 74 }),
     renderNode: cards,
     edgeAction: { label: 'Insert step', run: insertStep },
     contextMenu(target) {

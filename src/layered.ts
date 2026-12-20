@@ -42,7 +42,6 @@ interface Layer {
 export interface LayerGeometry<T> {
   direction: LayoutDirection
   layers: Map<T, Layer>
-  halfExtent: number
   gap: number
 }
 
@@ -116,7 +115,7 @@ export function planLayers<T>(
 
   const positions = new Map<T, DiagramPoint>()
   const routing: LayerGeometry<T> = {
-    direction, layers: new Map(), halfExtent: 0, gap: horizontal ? spacingX : spacingY,
+    direction, layers: new Map(), gap: horizontal ? spacingX : spacingY,
   }
   let layer = [...cards.keys()].filter(node => !cards.get(node)!.awaiting)
   let index = 0
@@ -131,7 +130,6 @@ export function planLayers<T>(
     const next: T[] = []
     const extent = layer.reduce((sum, node) => sum + cards.get(node)!.box[crossSize] + crossGap, -crossGap)
     const band = { index: index++, start: main, end: main }
-    routing.halfExtent = Math.max(routing.halfExtent, extent / 2)
     let cross = -extent / 2
     for (const node of layer) {
       const { box, children } = cards.get(node)!

@@ -55,7 +55,7 @@ function connectionRequest<V>(a: PortView<V>, b: PortView<V>): PortConnection<V>
   }
 }
 
-export function portRoute(a: Anchor, b: Anchor, direction: LayoutDirection) {
+export function portRoute(a: Anchor, b: Anchor, direction: LayoutDirection, startMarker = false) {
   const x = (a.x + b.x) / 2
   const y = (a.y + b.y) / 2
   const horizontal = direction === 'left' || direction === 'right'
@@ -69,7 +69,8 @@ export function portRoute(a: Anchor, b: Anchor, direction: LayoutDirection) {
   const lead = sign * Math.min(17, Math.abs(span) / 3)
   const endX = horizontal ? b.x - lead : b.x
   const endY = horizontal ? b.y : b.y - lead
-  const d = `M ${a.x} ${a.y} C ${a.x + dx} ${a.y + dy}, ${b.x - dx} ${b.y - dy}, ${endX} ${endY} L ${b.x} ${b.y}`
+  const start = startMarker ? ` L ${horizontal ? a.x + lead : a.x} ${horizontal ? a.y : a.y + lead}` : ''
+  const d = `M ${a.x} ${a.y}${start} C ${a.x + dx} ${a.y + dy}, ${b.x - dx} ${b.y - dy}, ${endX} ${endY} L ${b.x} ${b.y}`
   return { d, x, y }
 }
 
@@ -267,7 +268,7 @@ export class PortLayer<V, E> {
     drawPortHint(this.hint, this.viewport, view, this.direction, view.port.direction === 'input', message)
   }
 
-  private cancel() {
+  cancel() {
     this.drag?.events.abort()
     this.drag = undefined
     this.preview.remove()

@@ -2,12 +2,16 @@
 
 ## Create a diagram
 
-Pass an HTML container or an SVG element to `new Diagram(host, options)`. Add vertices and edges through `diagram.graph`. To display a graph your application already owns, pass it as the second argument to `new Diagram(host, graph, options)`.
+Pass an HTML container or an SVG element to `new Diagram(host, options)`. Use `addNode` and `connect` to create graph objects through the [schema and validation API](./editing). You can also work directly with `diagram.graph`. To display a graph your application already owns, pass it as the second argument to `new Diagram(host, graph, options)`.
 
 ## Cards, connections and interaction
 
 | Option | Use |
 | --- | --- |
+| `schema` | Define node renderers, sizes and ports, edge styles and an optional DAG constraint. |
+| `autoConnect` | Set to `true` or supply default edge properties for accepted port gestures. |
+| `edgeEndings(edge)` | Choose `start` and `end` independently from `none`, `circle`, `diamond` and `arrow`. |
+| `nodeGroup(vertex)` | Return `{ id, label, className? }` to wrap cards sharing an ID in a named region. The frame follows the cards during movement. |
 | `layout(vertex, index)` | Return any of `x`, `y`, `width` and `height` in SVG units. Coordinates describe the top-left corner. The fallback uses the vertex point or stacks the nodes vertically. |
 | `nodeTitle(vertex)` | Supply a plain-text display and accessible name. Default titles wrap and preserve line breaks. |
 | `renderNode(vertex)` | Return an HTML element, or supply a `VertexEmitter<Data, HTMLElement>` with registered match/render pairs. The first matching renderer wins, in ascending priority order. An undefined result uses the SVG title. Size the card with `layout` and import its CSS in the application. |
@@ -20,6 +24,19 @@ Pass an HTML container or an SVG element to `new Diagram(host, options)`. Add ve
 | `nodeClass(vertex)`, `edgeClass(edge)` | Supply CSS classes for a vertex or edge group. A node's graph type is also available on `[data-node-type]`. |
 | `routeEdge(edge, from, to)` | Return an SVG path `d` and the connection label/action anchor `x, y`, using the actual card bounds. |
 | `autoFit` | Defaults to true. Use false on an SVG with an application-controlled viewBox, e.g. for pan and zoom. |
+
+## Editor and view controls
+
+| Method | Effect |
+| --- | --- |
+| `enableDragging(options)` | Move one card or a selection. Returns a disposer. |
+| `enableEditing(options)` | Bind configurable child, rename and deletion commands and return a `DiagramEditor`. Includes dragging by default. |
+| `positionOf(vertex)`, `setPositions(positions)` | Read or set view-local coordinates without changing the graph. |
+| `branch(vertices)` | Collect the visible roots and all reachable descendants. |
+| `mountControls(options)` | Mount four configurable HTML slots. Returns a disposer. |
+| `enableOrbit(options)` | Project 3D points in the existing SVG. Returns a controller with `rotate`, `center`, `reset` and `dispose`. |
+
+See [Editing & Schemas](./editing) for a typed task editor and [Controls & 3D](./spatial) for a camera toggle.
 
 ## Selection and context menus
 
@@ -72,7 +89,7 @@ With `onConnect`, click two pins or drag between them. For the keyboard, focus a
 
 Keep `validateConnection` free of side effects. It runs once for each visible opposite port when a gesture starts, again when the view updates and once more for the submitted pair. A check marks a valid destination. A cross marks a rejected one. Hover, drag over or focus a target to see the diagnostic. The hint stays legible as you zoom. A string supplies the reason, while `false` shows a generic message. Only a submitted rejection calls `onInvalidConnection`. Only an accepted request calls `onConnect`. The application decides which edges to create, replace or store.
 
-`getPort(vertexId, direction, portId)` returns the rendered SVG group or `undefined` for hidden or missing ports. A candidate exposes `data-connection-target="valid"` or `"invalid"` and an accessible description. Style feedback with `--av-port-valid`, `--av-port-invalid`, `--av-port-hint` and `--av-port-hint-text`. Omit `onConnect` for display-only ports. A custom `routeEdge` takes priority over automatic routing. Missing endpoint IDs fall back to card anchors.
+`getPort(vertexId, direction, portId)` returns the rendered SVG group or `undefined` for hidden or missing ports. A candidate exposes `data-connection-target="valid"` or `"invalid"` and an accessible description. Style feedback with `--av-port-valid`, `--av-port-invalid`, `--av-port-hint` and `--av-port-hint-text`. Omit `onConnect` and `autoConnect` for display-only ports. A custom `routeEdge` takes priority over automatic routing. Return `undefined` for individual edges that should follow the default route. Missing endpoint IDs on existing graph edges fall back to card anchors.
 
 ## Highlight related cards and edges
 
@@ -107,7 +124,7 @@ diagram.fitToContent()
 
 Set the zoom after the SVG has a rendered size. An explicit zoom persists across graph redraws. For wheel zoom around the cursor, middle/right drag to pan and background rectangle selection, call `diagram.enableViewport()` after the first render. Programmatic zoom also works without gestures. Use `diagram.viewport.onChange(() => updateLabel(diagram.viewport.zoomFactor))` to update a control when the viewBox or rendered size changes. The method returns an unsubscribe function. Disposing the diagram also releases its observers.
 
-For custom editors, `bindNodeDrag` handles pointer capture and cancellation, and `editNodeTitle` edits a multiline label in SVG coordinates. Call `exportSVG(name)` or `exportPNG(name)` to download the current view.
+`viewport.save()` returns a function that restores the current camera and wheel count. For custom editors, `bindNodeDrag` handles pointer capture and cancellation, and `editNodeTitle` edits a multiline label in SVG coordinates. Call `exportSVG(name)` or `exportPNG(name)` to download the current view.
 
 ## Style the diagram
 
@@ -125,5 +142,7 @@ For custom editors, `bindNodeDrag` handles pointer capture and cancellation, and
 ```
 
 Set `nodeClass: v => v.type === 'approval' ? 'approval' : ''` to apply the last rule. The default SVG also uses `--av-text` and `--av-label-background`. HTML cards use the application's CSS. Import their stylesheet alongside the renderer as in the workflow example. Put any styles needed for a standalone exported image inside the SVG's `style` element. The browser handles rasterization of SVGs with embedded HTML according to its canvas security rules.
+
+Use `--av-group`, `--av-group-border` and `--av-group-text` for the frame around a visual group. Grouping and selection are independent. See the [interactive system diagram](./examples#system-architecture).
 
 Find the full method signatures and option types in the [typed API reference](./api/README).

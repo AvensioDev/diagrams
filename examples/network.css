@@ -1,0 +1,40 @@
+.service-map {
+  --av-group: #1d2b3c;
+  --av-group-border: #41536a;
+  --av-group-text: #e3ebf5;
+  --av-card: #101b28;
+  --av-border: #638099;
+  --av-focus: #ffd05c;
+  --av-line: #b7cde4;
+  --av-selection: #ffffff;
+  --av-highlight: #67edd7;
+  --av-label-background: #142031;
+  --av-text: #dfedff;
+  --av-control-bg: #223141;
+  --av-control-border: #415364;
+  position: relative;
+  isolation: isolate;
+  border-radius: 0 0 14px 14px;
+  padding: 20px 148px 20px 24px;
+  background: #101a28;
+}
+.service-map .av-diagram { width: 100%; max-height: 430px; margin: auto; }
+.service-map .client { --av-border: #78abfb; }
+.service-map .service { --av-border: #66d3bc; }
+.service-map .store { --av-border: #d5a4eb; }
+.service-map .session { --av-line: #78abfb; }
+.service-map .job { --av-line: #f5bd71; }
+.service-map .job .av-link { stroke-dasharray: 6 4; }
+.service-map .volume { --av-line: #d5a4eb; }
+.network-card {
+  display: grid;
+  height: 100%;
+  gap: 5px;
+  align-content: center;
+  text-align: center;
+  font: 16px/1.35 "Noto Sans", sans-serif;
+  color: #fafcff;
+}
+.network-card small { font-size: 13px; color: #bacbe1; }
+.service-map.stacked { padding: 52px 0 124px; }
+.service-map.stacked .av-diagram { max-height: 660px; }

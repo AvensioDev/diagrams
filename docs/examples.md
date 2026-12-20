@@ -11,6 +11,33 @@ pnpm install
 pnpm dev
 ```
 
+| Diagram | Try it |
+| --- | --- |
+| [Mind map and 3D cloud](#editable-mind-map) | Add and rename topics, move a branch, change cameras |
+| [Data flow](#connect-named-ports) | Connect named inputs and outputs, trace a shared predecessor |
+| [System architecture](#system-architecture) | Group components and distinguish several kinds of links |
+| [State transitions](#review-loop) | Follow a feedback edge and switch the layout direction |
+| [Decision tree](#arrange-a-branch-in-the-request-hierarchy) | Rearrange one branch or the entire hierarchy |
+| [Approval workflow](#insert-a-step-between-two-cards) | Insert a custom card along a labeled connection |
+
+## Editable mind map
+
+Select **Planting** and press Tab. Type a title and press Enter. To edit an existing title, double-click it or press F2. Shift+Enter adds a line. Select multiple topics and drag one to move them together, or hold Ctrl and drag with the right mouse button to bring their descendants. Delete removes the selected topics and keeps unselected children.
+
+Clear the selection with Escape or click the background. **+ Root** starts an independent tree. **Arrange** lays out the trees again after edits.
+
+Switch to **3D cloud**. Rotate by dragging, hover to follow a topic's links and double-click to center it. Return to the mind map to resume editing at your previous zoom. Both views share the same graph.
+
+<Example garden />
+
+[Editor commands](./editing) · [Controls and 3D](./spatial)
+
+::: details Garden example and styles
+<<< ../examples/map.ts
+
+<<< ../examples/map.css
+:::
+
 ## Connect named ports
 
 **Photo** feeds both **Crop** and **Tint**. Their results meet at the **Left** and **Right** inputs of **Compare**. The original file travels directly to **Export**, around the intermediate layers.
@@ -23,9 +50,23 @@ Click **Crop**, then Shift-click **Tint**. Their menu offers **Clear selection**
 
 <Example ports />
 
+::: details Photo comparison and styles
 <<< ../examples/ports.ts
 
 <<< ../examples/ports.css
+:::
+
+## System architecture
+
+Select **Project API** to highlight its neighbours. **Sync** has an arrow at both ends. **Jobs** starts with a circle. **Mount** represents an undirected relationship. Right-click a service and choose **Select this group**, then drag a card. The frame follows the group. Reset restores the original columns.
+
+<Example network />
+
+::: details Component schema and styles
+<<< ../examples/network.ts
+
+<<< ../examples/network.css
+:::
 
 ## Review loop
 
@@ -35,6 +76,7 @@ Choose **Select loop**, then press Shift+F10 or right-click a selected card. Cho
 
 <Example loop />
 
+::: details Review loop and shared selection actions
 <<< ../examples/loop.ts
 
 The port, loop and hierarchy examples share this selection callback.
@@ -42,6 +84,7 @@ The port, loop and hierarchy examples share this selection callback.
 <<< ../examples/selectionActions.ts
 
 <<< ../examples/loop.css
+:::
 
 ## Arrange a branch in the request hierarchy
 
@@ -53,7 +96,9 @@ The up and down actions use `arrangeDescendants` on the selected branch. Left an
 
 <Example />
 
+::: details Hierarchy and branch commands
 <<< ../examples/selection.ts
+:::
 
 ## Insert a step between two cards
 
@@ -61,6 +106,8 @@ The application tracks the display order, uses a VertexEmitter to render task an
 
 <Example workflow />
 
+::: details Workflow cards and styles
 <<< ../examples/workflow.ts
 
 <<< ../examples/workflow.css
+:::

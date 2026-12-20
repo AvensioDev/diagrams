@@ -35,7 +35,7 @@ export function connection(from: NodeBox, to: NodeBox) {
   const b = { x: to.x + to.width / 2, y: to.y + to.height / 2 }
   if (from === to) {
     const right = from.x + from.width
-    return { d: `M ${right} ${a.y} C ${right + 52} ${a.y}, ${right + 52} ${from.y - 36}, ${a.x} ${from.y - 36} Q ${a.x} ${from.y - 36}, ${a.x} ${from.y}`,
+    return { d: `M ${right} ${a.y} C ${right + 62} ${a.y}, ${right + 62} ${from.y - 36}, ${a.x + 18} ${from.y - 36} Q ${a.x} ${from.y - 36}, ${a.x} ${from.y - 18} L ${a.x} ${from.y}`,
       x: right + 26, y: from.y - 18 }
   }
   const dx = b.x - a.x
@@ -51,7 +51,40 @@ export function connection(from: NodeBox, to: NodeBox) {
   const x = (a.x + b.x) / 2
   const y = (a.y + b.y) / 2
   const controls = horizontal ? `${x} ${a.y}, ${x} ${b.y}` : `${a.x} ${y}, ${b.x} ${y}`
+  // Give both markers a straight shaft. A steep cubic otherwise curves
+  // through one wing of the arrow even though its final tangent is correct.
+  if (a.x !== b.x && a.y !== b.y) {
+    const lead = (span: number) => Math.sign(span) * Math.min(16, Math.abs(span) / 3)
+    const lx = horizontal ? lead(b.x - a.x) : 0
+    const ly = horizontal ? 0 : lead(b.y - a.y)
+    const d = `M ${a.x} ${a.y} L ${a.x + lx} ${a.y + ly} C ${controls}, ${b.x - lx} ${b.y - ly} L ${b.x} ${b.y}`
+    return { d, x, y }
+  }
   return { d: `M ${a.x} ${a.y} C ${controls}, ${b.x} ${b.y}`, x, y }
+}
+
+/** A straight projected relationship, clipped at both rounded card outlines. */
+export function projectedLink(from: NodeBox, to: NodeBox) {
+  if (from === to) return connection(from, to)
+  const ax = from.x + from.width / 2, ay = from.y + from.height / 2
+  const bx = to.x + to.width / 2, by = to.y + to.height / 2
+  const dx = bx - ax, dy = by - ay
+  const x = (ax + bx) / 2, y = (ay + by) / 2
+  const length = Math.hypot(dx, dy)
+  if (!length) return { d: '', x, y }
+  const ux = Math.abs(dx) / length, uy = Math.abs(dy) / length
+  function radius(box: NodeBox) {
+    const w = box.width / 2, h = box.height / 2
+    const r = Math.min(12, w, h)
+    const edge = Math.min(w / ux, h / uy)
+    if (ux * edge <= w - r || uy * edge <= h - r) return edge
+    const along = (w - r) * ux + (h - r) * uy
+    const offset = (h - r) * ux - (w - r) * uy
+    return along + Math.sqrt(Math.max(0, r * r - offset * offset))
+  }
+  const a = radius(from) / length, b = radius(to) / length
+  const d = a + b >= 1 ? '' : `M ${ax + dx * a} ${ay + dy * a} L ${bx - dx * b} ${by - dy * b}`
+  return { d, x, y }
 }
 
 let context: CanvasRenderingContext2D | null

@@ -101,6 +101,7 @@ export function showPorts(host: HTMLElement) {
   diagram.svg.classList.toggle('vertical', vertical)
   diagram.arrangeLayered(vertical ? { direction: 'down', spacingX: 24, spacingY: 56 } : { spacingX: 76, spacingY: 40 })
   diagram.enableViewport()
+  diagram.enableDragging()
   diagram.select(compare)
   return diagram
 }

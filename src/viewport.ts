@@ -87,10 +87,15 @@ export class DiagramViewport {
       return diagram !== null && diagram !== canvas && canvas.contains(diagram)
     }
     canvas.addEventListener('mousedown', event => {
-      if (inNestedDiagram(event.target)) return
+      if (event.defaultPrevented || inNestedDiagram(event.target)) return
       if (event.button === 1 || event.button === 2) {
+        event.preventDefault()
         this.panning = true
-      } else if (event.button === 0 && !(event.target as Element).closest('[data-vertex], [data-edge], [data-port], foreignObject')) {
+      } else if (event.button === 0 && !canvas.hasAttribute('data-orbit') && !(event.target as Element).closest('[data-vertex], [data-edge], [data-port], foreignObject')) {
+        // A marquee can cross HTML cards inside foreignObject. Suppress the
+        // browser's text drag at the origin, before it reaches the first card.
+        event.preventDefault()
+        canvas.focus({ preventScroll: true })
         this.selecting = true
         this.start = this.getWorldPointFromEvent(event)
         this.updateRect(event)
@@ -107,12 +112,17 @@ export class DiagramViewport {
       if (scale > 0) this.setViewBox({ ...box, minX: box.minX - event.movementX / scale, minY: box.minY - event.movementY / scale }, 0)
       canvas.style.cursor = 'grabbing'
     }, { signal })
-    window.addEventListener('mouseup', () => {
-      if (this.selecting) options.onSelection?.(this.rect)
+    const stop = () => {
       if (this.panning) canvas.style.cursor = 'grab'
       this.selecting = this.panning = false
       this.area.remove()
+    }
+    window.addEventListener('mouseup', () => {
+      if (this.selecting) options.onSelection?.(this.rect)
+      stop()
     }, { signal })
+    window.addEventListener('blur', stop, { signal })
+    signal.addEventListener('abort', stop, { once: true })
     canvas.addEventListener('wheel', event => {
       if (inNestedDiagram(event.target) || event.defaultPrevented) return
       event.preventDefault()
@@ -135,6 +145,21 @@ export class DiagramViewport {
   fit(box: ViewBoxLike) {
     if (this.autoFit) this.canvas.setAttribute('width', String(box.width))
     this.apply(box, 0)
+  }
+
+  /** Restore a temporary camera without accumulating SVG baseVal rounding or wheel steps. */
+  save() {
+    const raw = this.canvas.getAttribute('viewBox')
+    const width = this.canvas.getAttribute('width')
+    const { manual, zoomCount, viewBox } = this
+    return () => {
+      this.manual = manual
+      this.apply(viewBox, zoomCount - this.zoomCount)
+      if (raw === null) this.canvas.removeAttribute('viewBox')
+      else this.canvas.setAttribute('viewBox', raw)
+      if (width === null) this.canvas.removeAttribute('width')
+      else this.canvas.setAttribute('width', width)
+    }
   }
 
   /** Center an off-screen focus target without changing the zoom level. */

@@ -12,7 +12,7 @@ pnpm docs:build
 pnpm pack --pack-destination /tmp
 ```
 
-The build produces ES modules, CommonJS, a browser global named `diagrams`, TypeScript declarations and the default SVG stylesheet embedded in the bundles. The tarball also includes the four runnable examples and their shared selection actions.
+The build produces ES modules, CommonJS, a browser global named `diagrams`, TypeScript declarations and the default SVG stylesheet embedded in the bundles. The tarball also includes the six runnable examples and their shared selection actions.
 
 ## Documentation
 

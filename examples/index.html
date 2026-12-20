@@ -2,13 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="data:,">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Avensio Diagrams Playground</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; background: #f5f7f6; color: #172f32; font: 1rem/1.5 system-ui, sans-serif; }
-    main { max-width: 82rem; margin: auto; padding: clamp(1rem, 3vw, 3rem); }
-    h1 { font-size: clamp(2rem, 4vw, 3.2rem); margin: 0 0 1.5rem; letter-spacing: -.045em; line-height: 1.12; }
+    body { margin: 0; background: #f3f6f5; color: #172f32; font: 1rem/1.5 "Noto Sans", sans-serif; }
+    main { max-width: 86rem; margin: auto; padding: clamp(.75rem, 2.5vw, 2.5rem); }
+    .mast { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; }
+    h1 { font-size: clamp(1.7rem, 3vw, 2.25rem); margin: 0; letter-spacing: -.045em; line-height: 1.12; }
+    nav { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    nav a { color: #1a594f; font-size: .9rem; font-weight: 620; text-decoration: none; }
+    nav a:hover, nav a:focus-visible { text-decoration: underline; text-underline-offset: .3em; }
+    section { scroll-margin-top: 1rem; }
     .examples { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); align-items: start; gap: 1.25rem; }
     section { min-width: 0; border: 1px solid #cedad6; border-radius: 14px; background: white; }
     header { padding: 1rem 1.25rem; }
@@ -34,17 +40,41 @@
 </head>
 <body>
   <main>
-    <h1>Diagrams playground</h1>
-    <section>
+    <div class="mast">
+      <h1>Diagrams playground</h1>
+      <nav aria-label="Examples">
+        <a href="#garden">Mind map &amp; 3D</a>
+        <a href="#photos">Ports</a>
+        <a href="#system">Architecture</a>
+        <a href="#cycle">Loop</a>
+        <a href="#tree">Hierarchy</a>
+        <a href="#steps">Workflow</a>
+      </nav>
+    </div>
+    <section id="garden">
+      <header>
+        <h2>Plan a community garden</h2>
+        <p>Drag topics, Shift-click to group them or draw a selection box. Switch to the 3D cloud to explore the same ideas.</p>
+      </header>
+      <div id="map"></div>
+    </section>
+    <section id="photos">
       <header>
         <h2>Connect named ports</h2>
         <p>Connect <strong>Crop · Result</strong> to <strong>Compare · Right</strong> to replace that input. Drag, click two pins or use Tab and Enter. Escape cancels.</p>
         <p>Select a card to trace its inputs. Select it again to clear the trace.</p>
-        <p>Shift-click two cards and right-click to see actions for that selection. Right-drag to pan.</p>
+        <p>Shift-click two cards to move them together. Right-click for selection actions or right-drag to pan.</p>
       </header>
       <div id="ports" class="photo-flow canvas"></div>
     </section>
-    <section>
+    <section id="system">
+      <header>
+        <h2>Design studio architecture</h2>
+        <p>Select a service to see its neighbours. Sync has two arrows, Jobs starts at a dot and Mount is undirected. Right-click a card to select its group.</p>
+      </header>
+      <div id="network" class="service-map"></div>
+    </section>
+    <section id="cycle">
       <header>
         <h2>Review loop</h2>
         <p>Follow <strong>Needs edits</strong> back to Draft. Change the flow direction to see how the return path moves.</p>
@@ -53,7 +83,7 @@
       <div id="loop" class="review-loop canvas"></div>
     </section>
     <div class="examples">
-      <section>
+      <section id="tree">
         <header>
           <h2>Request hierarchy</h2>
           <p>Right-click <strong>Review</strong> to rearrange its two outcomes. Use the layout menu to try a radial tree.</p>
@@ -64,7 +94,7 @@
         </div>
         <div id="selection" class="canvas"></div>
       </section>
-      <section>
+      <section id="steps">
         <header>
           <h2>Approval workflow</h2>
           <p>Use a connection’s plus button or its context menu to insert a step.</p>
@@ -78,9 +108,13 @@
     import { showWorkflow } from './workflow.ts'
     import { showPorts } from './ports.ts'
     import { showLoop } from './loop.ts'
+    import { showMap } from './map.ts'
+    import { showNetwork } from './network.ts'
+    showMap(document.querySelector('#map'))
+    showNetwork(document.querySelector('#network'))
     showPorts(document.querySelector('#ports'))
     showLoop(document.querySelector('#loop'))
-    showSelection(document.querySelector('#selection'), document.querySelector('output'), document.querySelector('.layout-menu'))
+    showSelection(document.querySelector('#selection'), document.querySelector('#tree output'), document.querySelector('.layout-menu'))
     showWorkflow(document.querySelector('#workflow'))
   </script>
 </body>

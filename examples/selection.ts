@@ -81,6 +81,7 @@ export function showSelection(host: HTMLElement, output: HTMLOutputElement, menu
   arrangeTree('down')
   diagram.select(request)
   diagram.enableViewport()
+  diagram.enableDragging()
   menuButton.addEventListener('click', openLayoutMenu)
   return {
     dispose() {

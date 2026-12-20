@@ -1,10 +1,10 @@
 ---
-description: Draw interactive graphs with labeled connections, custom cards, layered layouts and feedback loops.
+description: Edit graph diagrams with typed cards, named ports, layered layouts and a rotatable SVG view.
 ---
 
 # Diagrams
 
-`@avensio/diagrams` displays graph vertices and edges in an interactive SVG. Use it to draw a branching hierarchy or a workflow where people can select a step or insert one along a connection.
+`@avensio/diagrams` draws and edits graphs in SVG. Try an [editable mind map](./examples#editable-mind-map), inspect the same topics in 3D or connect named ports in a [data flow](./examples#connect-named-ports). Each view keeps its own layout, selection and camera.
 
 ## Installation
 
@@ -43,6 +43,8 @@ Click a node to select it, or focus it with Tab and press Enter or Space. Call `
 
 ## Explore further
 
+- Define node types, connection rules and keyboard commands in [Editing & Schemas](./editing).
+- Add [overlay controls or a 3D view](./spatial) and explore [grouped components](./examples#system-architecture).
 - Look up card rendering, connection actions, selection, styling and zoom in the [API reference](./api).
 - Display a second view of a graph or create an independent diagram in [Subdiagrams & Views](./views).
 - Arrange a workflow with feedback loops, a strict DAG or a single branch with [Graph Layouts](./layouts).

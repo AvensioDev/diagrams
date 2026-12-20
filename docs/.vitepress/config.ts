@@ -19,6 +19,8 @@ export default defineConfig({
         items: [
           { text: 'Subdiagrams & Views', link: '/views' },
           { text: 'Graph Layouts', link: '/layouts' },
+          { text: 'Editing & Schemas', link: '/editing' },
+          { text: 'Controls & 3D', link: '/spatial' },
           { text: 'Examples', link: '/examples' },
         ],
       },

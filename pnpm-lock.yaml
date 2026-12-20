@@ -238,13 +238,13 @@ importers:
 packages:
 
   '@avensio/event-emitter@1.0.0':
-    resolution: {integrity: sha512-k+5H+O9CpTvs8N/zh1IxP3mQ4dXh21vzwdk/r4tCEangjF8QSy+gi4EdqakjgOH1TNYlM0nxacpqH/HQ6I+USg==, tarball: https://registry.npmjs.org/@avensio/event-emitter/-/event-emitter-1.0.0.tgz}
+    resolution: {integrity: sha512-k+5H+O9CpTvs8N/zh1IxP3mQ4dXh21vzwdk/r4tCEangjF8QSy+gi4EdqakjgOH1TNYlM0nxacpqH/HQ6I+USg==}
 
   '@avensio/graph@1.1.0':
-    resolution: {integrity: sha512-Bh70dcL2zgydVpJhDNFK6lwDPB2gLIrPgDi5j6+LB1YkoqSpAWdLCXjuksoJpKZ/oX0Bi365Y/7ciYLWFksiyA==}
+    resolution: {integrity: sha512-3QQyN7N0chxdNqhct4KONRmimkcpV9ABC7wv8MquHeQ6dX0lNfS/cXa7LpBnlu+Z5A9zHVoCOM8xo+cPRyu3fg==}
 
   '@avensio/shared@2.0.2':
-    resolution: {integrity: sha512-ORQ0evX8NrzkgwtYl0XA8m/czOKj+I/4NpZiIVxpxC1xo0zuZ9O51Jk52otBCu/FBqb3u5r2vBVAmSnPlmpayg==, tarball: https://registry.npmjs.org/@avensio/shared/-/shared-2.0.2.tgz}
+    resolution: {integrity: sha512-ORQ0evX8NrzkgwtYl0XA8m/czOKj+I/4NpZiIVxpxC1xo0zuZ9O51Jk52otBCu/FBqb3u5r2vBVAmSnPlmpayg==}
 
   '@babel/helper-string-parser@7.29.20':
     resolution: {integrity: sha512-sPRQqeKNPZPktD7DhGmytVyH0Ay2SSAMww5db18ElaHSYjeQAJU6sDteBQSNRK9lJyOMPReVD5AzsFDAE2vhew==}

@@ -19,7 +19,8 @@ for (const name of ['Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
 const browser = { crypto: globalThis.crypto, TextEncoder, TextDecoder }
 runInNewContext(await readFile(manifest.browser, 'utf8'), browser)
 assert.equal(browser.diagramsIO, undefined)
-runInNewContext(await readFile('dist/io.iife.js', 'utf8'), browser)
+// Classic scripts also run on pages that supply no UTF-8 declaration.
+runInNewContext(await readFile('dist/io.iife.js', 'latin1'), browser)
 for (const [main, exchange] of [
   [esm, await import(manifest.name + '/io')],
   [cjs, require(manifest.name + '/io')],

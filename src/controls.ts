@@ -61,6 +61,7 @@ function renderLegend({ legend, label }: DiagramLegend) {
 }
 
 export interface DiagramControlOptions {
+  navigation?: import('./navigation.js').DiagramNavigation
   host?: HTMLElement
   /** Supply HTML, extend the default content or hide an entire corner. */
   slots?: Partial<Record<ControlCorner, ControlSlot>>
@@ -73,7 +74,7 @@ export interface DiagramControlOptions {
   /** Called after the preview changes. Defaults to fitting all visible content. */
   onLayout?: (direction?: LayoutDirection) => void
   labels?: Partial<Record<DiagramControl | LayoutDirectionLabel | 'original' | 'exitFullscreen' | 'fullscreenError'
-    | 'noMatches' | 'previous' | 'next' | 'node' | 'edge', string>>
+    | 'noMatches' | 'previous' | 'next' | 'node' | 'edge' | 'back' | 'forward' | 'links' | 'scope' | 'view' | 'graph' | 'linked', string>>
   actions?: Partial<Record<DiagramControl, false | (() => void)>>
   padding?: number
 }

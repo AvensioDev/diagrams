@@ -28,6 +28,7 @@ export function downloadPNG(svg: SVGSVGElement, fileName: string) {
   canvas.width = Math.max(1, Math.ceil(width))
   canvas.height = Math.max(1, Math.ceil(height))
   const copy = svg.cloneNode(true) as SVGSVGElement
+  copy.querySelectorAll('.av-graph-link').forEach(el => el.remove())
   copy.setAttribute('width', String(canvas.width))
   copy.setAttribute('height', String(canvas.height))
   copy.style.width = canvas.width + 'px'

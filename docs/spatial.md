@@ -111,3 +111,32 @@ Each `LegendItem` has a plain-text label, an optional CSS color and either a lin
 The spatial view is for exploration. While it is active, left drag rotates, the port layer and 2D group frames are hidden, and the diagram editor's keyboard and double-click bindings are inactive. For custom rendering, `perspective(options)` returns a DOM-independent point projector. It returns `{ x, y, z, scale }` or `undefined` for a clipped point. SVG presentation needs no additional package or GPU runtime.
 
 Try the [interactive knowledge cloud](./examples#editable-mind-map).
+
+## Linked diagrams
+
+For a diagram showing a slice of a larger graph, pass a `navigation` object to `mountControls`. One `GraphNavigator` belongs to the surrounding workspace. Keep it alive while changing diagrams. The application supplies the search index, permission checks, graph resolution and the state to restore. A link can point at a graph, a node or an edge. A node can have several independent destinations.
+
+```ts
+import { GraphNavigator, type DiagramNavigation } from '@avensio/diagrams'
+
+const navigator = new GraphNavigator(async (hit, saved, signal) => {
+  // Check project access and revision before replacing the current view.
+  const scene = await workspace.resolveGraph(hit.target, signal)
+  signal.throwIfAborted()
+  await workspace.show(scene, saved)
+})
+
+const navigation: DiagramNavigation = {
+  navigator,
+  current: () => workspace.selection(), // GraphHit including revision
+  capture: () => workspace.snapshot(), // filters, camera and selection
+  hasLinks: id => workspace.linkedVertices.has(id),
+  links: (id, offset, signal) => workspace.destinations(id, offset, signal),
+  search: (query, scope, offset, signal) => workspace.search(query, scope, offset, signal)
+}
+diagram.mountControls({ navigation })
+```
+
+For fixed destinations pass `references: new Map([['vertex-1', [hit]]])` in place of `hasLinks` and `links`. The view search stays local. For the other scopes (`graph` and `linked`) return a `GraphPage` with `items`, `offset` and `total`. The control shows the first item at the requested offset. Each item carries `label`, `graphLabel` and `target` with `graphId`, optional `revision`, `nodeId` and `edgeId`. Only activation loads the destination. Refresh badges with `diagram.refreshNavigation()` after the link index arrives. Use `diagram.reveal(nodeId, otherEndpoint, edgeId)` after rendering to center and highlight a target without changing the domain selection.
+
+Call `navigator.open(navigation, hit)` to visit a target or pass a history index to restore a visit. Subscribe to `start`, `open`, `restore`, `error` and `reset` with `navigator.subscribe(listener)`. The return value unsubscribes. The last 40 visits live in memory. Call `navigator.reset()` on workspace changes to cancel resolution and discard history. For spatial views save `orbit.pose()` and `diagram.viewport.snapshot()`, then call `orbit.restorePose(pose)` before `diagram.viewport.restore(snapshot)`.

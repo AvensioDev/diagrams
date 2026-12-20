@@ -147,19 +147,27 @@ export class DiagramViewport {
     this.apply(box, 0)
   }
 
-  /** Restore a temporary camera without accumulating SVG baseVal rounding or wheel steps. */
-  save() {
+  /** A portable camera, independent of the current SVG and its event handlers. */
+  snapshot() {
     const raw = this.canvas.getAttribute('viewBox')
     const width = this.canvas.getAttribute('width')
     const { manual, zoomCount, viewBox } = this
-    return () => {
-      this.manual = manual
-      this.apply(viewBox, zoomCount - this.zoomCount)
-      if (raw === null) this.canvas.removeAttribute('viewBox')
-      else this.canvas.setAttribute('viewBox', raw)
-      if (width === null) this.canvas.removeAttribute('width')
-      else this.canvas.setAttribute('width', width)
-    }
+    return { raw, width, manual, zoomCount, viewBox: { ...viewBox } }
+  }
+
+  restore({ raw, width, manual, zoomCount, viewBox }: ReturnType<DiagramViewport['snapshot']>) {
+    this.manual = manual
+    this.apply(viewBox, zoomCount - this.zoomCount)
+    if (raw === null) this.canvas.removeAttribute('viewBox')
+    else this.canvas.setAttribute('viewBox', raw)
+    if (width === null) this.canvas.removeAttribute('width')
+    else this.canvas.setAttribute('width', width)
+  }
+
+  /** Restore a temporary camera without accumulating SVG baseVal rounding or wheel steps. */
+  save() {
+    const snapshot = this.snapshot()
+    return () => this.restore(snapshot)
   }
 
   /** Center an off-screen focus target without changing the zoom level. */

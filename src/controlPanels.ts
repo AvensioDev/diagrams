@@ -1,3 +1,5 @@
+import { navigationControls } from './navigationControls.js'
+import type { GraphHit } from './navigation.js'
 import type { DiagramControl, DiagramControlOptions } from './controls.js'
 import type { LayoutDirection } from './layout.js'
 import type { DiagramViewport } from './viewport.js'
@@ -30,6 +32,10 @@ export function controlPanels(host: HTMLElement, root: HTMLElement, view: Contro
   panel.className = 'av-control-panel'
   let active: Panel | undefined
   let query = ''
+  const navigation = options.navigation
+  const open = navigation && navigationControls(view.svg, root, options, signal, notify)
+  let cancel: (() => void) | undefined
+  let scope: 'view' | 'graph' | 'linked' = 'view'
   let observer: ResizeObserver | undefined
 
   function syncFullscreen() {
@@ -62,10 +68,15 @@ export function controlPanels(host: HTMLElement, root: HTMLElement, view: Contro
     if (id === 'search' || id === 'hierarchy') button.setAttribute('aria-expanded', 'false')
     if (id === 'hierarchy') button.setAttribute('aria-pressed', String(view.svg.hasAttribute('data-hierarchy')))
   }
+  view.svg.addEventListener('av-navigation-refresh', () => {
+    buttons.get('hierarchy')?.setAttribute('aria-pressed', String(view.svg.hasAttribute('data-hierarchy')))
+  }, { signal })
   function close(focus = false) {
     if (!active) return
     const button = buttons.get(active)!
     active = undefined
+    cancel?.()
+    cancel = undefined
     observer?.disconnect()
     panel.remove()
     panel.replaceChildren()
@@ -137,8 +148,53 @@ export function controlPanels(host: HTMLElement, root: HTMLElement, view: Contro
     next.setAttribute('aria-label', next.title)
     const result = action('', activate)
     result.className = 'av-match'
+    let remote: GraphHit | undefined
+    let total = 0
+    if (navigation?.search) {
+      const field = document.createElement('select')
+      field.setAttribute('aria-label', labels.scope ?? 'Search scope')
+      for (const [value, label] of [['view', labels.view ?? 'Current view'], ['graph', labels.graph ?? 'Entire graph'], ['linked', labels.linked ?? 'Linked graphs']] as const)
+        field.add(new Option(label, value, false, scope === value))
+      field.onchange = () => {
+        scope = field.value as typeof scope
+        update()
+        input.focus()
+      }
+      panel.append(field)
+    }
     panel.append(input, prev, count, next, result)
+    function request(offset: number) {
+      cancel?.()
+      remote = undefined
+      prev.disabled = next.disabled = result.hidden = true
+      count.textContent = '…'
+      const controller = new AbortController()
+      const timer = setTimeout(async () => {
+        if (scope === 'view') return
+        try {
+          const page = await navigation!.search!(query.trim(), scope, offset, controller.signal)
+          if (controller.signal.aborted) return
+          index = page.offset
+          total = page.total
+          remote = page.items[0]
+          count.textContent = remote ? (index + 1) + ' / ' + total : labels.noMatches ?? 'No matches'
+          prev.disabled = next.disabled = total < 2
+          if (remote) {
+            result.hidden = false
+            const kind = remote.kind === 'edge' ? labels.edge ?? 'Edge' : labels.node ?? 'Node'
+            result.textContent = result.title = [remote.graphLabel, kind, remote.label].join(' · ')
+          }
+        } catch (e) {
+          if (!controller.signal.aborted) { count.textContent = ''; notify(e instanceof Error ? e.message : String(e)) }
+        }
+      }, offset ? 0 : 140)
+      cancel = () => { clearTimeout(timer); controller.abort() }
+    }
     function move(delta: number) {
+      if (scope !== 'view' && query.trim()) {
+        if (!delta || remote) request(delta ? (index + total + delta) % total : 0)
+        return
+      }
       index = matches.length ? (index + matches.length + delta) % matches.length : 0
       const hit = matches[index]
       count.textContent = hit ? (index + 1) + ' / ' + matches.length : query.trim() ? labels.noMatches ?? 'No matches' : ''
@@ -151,7 +207,9 @@ export function controlPanels(host: HTMLElement, root: HTMLElement, view: Contro
       query = input.value
       const words = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean)
       matches = []
-      if (words.length) {
+      cancel?.()
+      remote = undefined
+      if (scope === 'view' && words.length) {
         for (const item of view.items()) {
           const value = (item.id + ' ' + item.label + ' ' + item.text).toLocaleLowerCase()
           if (words.every(word => value.includes(word))) matches.push(item)
@@ -162,6 +220,11 @@ export function controlPanels(host: HTMLElement, root: HTMLElement, view: Contro
       move(0)
     }
     function activate() {
+      if (remote) {
+        close(true)
+        open?.(remote)
+        return
+      }
       const hit = matches[index]
       if (!hit) return
       close(true)
@@ -210,7 +273,7 @@ export function controlPanels(host: HTMLElement, root: HTMLElement, view: Contro
       if (active && !buttons.get(active)?.contains(event.target)) close()
       if (view.svg.contains(event.target)) view.clearMatch()
     }
-  }, { signal })
+  }, { signal, capture: true })
   signal.addEventListener('abort', () => {
     close()
     view.clearMatch()

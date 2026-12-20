@@ -20,7 +20,9 @@ export { Edge, Graph, Vertex, VertexEmitter } from '@avensio/graph'
 export type { IEdge, IVertex, NodeRenderer, EmitterContext } from '@avensio/graph'
 export type { NodeBox } from './svg.js'
 
+export * from './navigation.js'
 export * from './layout.js'
+export type { OrbitPose } from './orbit.js'
 export { layoutDag, layoutLayered, type DagLayoutOptions, type LayeredLayoutOptions } from './layered.js'
 export type { DiagramPort, EdgePorts, PortConnection, PortEndpoint, PortOptions } from './ports.js'
 export type { DiagramNodeType, DiagramEdgeType, DiagramSchema, DiagramNodeSpec, DiagramEdgeSpec, EdgeEnding, EdgeEndings, NodePosition } from './schema.js'
@@ -660,13 +662,26 @@ export class Diagram<
       fitToContent: padding => this.fitToContent(padding),
       items: () => this.searchItems(options.searchLabel),
       clearMatch: () => this.clearMatch(),
-      layout: direction => {
-        this.hierarchy = direction
-        if (direction) this.svg.dataset.hierarchy = direction
-        else delete this.svg.dataset.hierarchy
-        this.draw()
-      },
+      layout: direction => this.arrange(direction),
     }, options)
+  }
+
+  arrange(direction?: LayoutDirection) {
+    this.hierarchy = direction
+    if (direction) this.svg.dataset.hierarchy = direction
+    else delete this.svg.dataset.hierarchy
+    this.draw()
+  }
+
+  /** Refresh link badges after the host has loaded new link metadata. */
+  refreshNavigation() {
+    this.svg.dispatchEvent(new Event('av-navigation-refresh'))
+  }
+
+  /** Center a rendered target after the host has revealed it. No selection events. */
+  reveal(id: string, target?: string, edge?: string) {
+    if (this.redrawPending) this.draw()
+    this.focusMatch(id, false, target, edge)
   }
 
   private clearMatch() {
@@ -678,7 +693,9 @@ export class Diagram<
     const title = (id: string) => this.nodes.get(id)?.vertex.title || id
     for (const [id, { vertex, group }] of this.nodes) {
       const label = searchLabel?.('node', id) || group.getAttribute('aria-label') || title(id)
-      yield { kind: 'node', id, label, text: [vertex.title, vertex.type, group.textContent].join(' '),
+      const content = [...group.children].filter(child => !child.classList.contains('av-graph-link'))
+        .map(child => child.textContent)
+      yield { kind: 'node', id, label, text: [vertex.title, vertex.type, ...content].join(' '),
         focus: (activate) => this.focusMatch(id, activate) }
     }
     const edgeItem = (id: string, a: string, b: string, name?: string): SearchItem => ({
@@ -968,6 +985,7 @@ export class Diagram<
       this.edgeViews.delete(id)
     }
     this.orbit?.styleEdges(this.edgeViews.values())
+    this.refreshNavigation()
     this.fit()
     this.ports?.refreshTargets()
   }
@@ -979,6 +997,7 @@ export class Diagram<
     const view = this.nodes.get(vertex.uuid!)
     if (!view) return
     this.drawNode(view, view.box.y)
+    if (view.group.querySelector('.av-graph-link')) this.refreshNavigation()
     this.groups?.draw(this.nodes.values())
     if (this.routes) {
       this.routes.updateBounds(this.nodes.values())

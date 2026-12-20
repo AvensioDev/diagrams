@@ -15,7 +15,15 @@ export interface OrbitOptions<V, E> extends PerspectiveOptions {
   hover?: boolean
 }
 
+export interface OrbitPose {
+  yaw: number
+  pitch: number
+  center?: string
+}
+
 export interface OrbitController<V> {
+  pose(): OrbitPose
+  restorePose(pose: OrbitPose): void
   rotate(yaw: number, pitch: number): void
   center(vertex: V): void
   reset(): void
@@ -198,6 +206,15 @@ export class Orbit<V extends IVertex<unknown>, E extends IEdge<unknown>> impleme
     this.yaw += yaw
     this.pitch += pitch
     this.refresh()
+  }
+
+  pose(): OrbitPose {
+    return { yaw: this.yaw, pitch: this.pitch, center: this.centerPoint?.uuid }
+  }
+
+  restorePose(pose: OrbitPose) {
+    this.centerPoint = [...this.points.keys()].find(v => v.uuid === pose.center)
+    this.rotate(pose.yaw - this.yaw, pose.pitch - this.pitch)
   }
 
   rotate(yaw: number, pitch: number) {

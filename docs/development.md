@@ -1,6 +1,6 @@
 # Development workflow
 
-The package has its own Git repository and npm publish workflow. The Avensio workspace records its commit as a submodule. Use pnpm 10.20.0 in the standalone checkout.
+The package has its own Git repository and npm publish workflow. The Avensio workspace records its commit as a submodule. Use the pnpm version pinned in `package.json` in the standalone checkout.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -12,7 +12,7 @@ pnpm docs:build
 pnpm pack --pack-destination /tmp
 ```
 
-The build produces ES modules, CommonJS, a browser global named `diagrams`, TypeScript declarations and the default SVG stylesheet embedded in the bundles. The tarball also includes the two runnable examples.
+The build produces ES modules, CommonJS, a browser global named `diagrams`, TypeScript declarations and the default SVG stylesheet embedded in the bundles. The tarball also includes the three runnable examples.
 
 ## Documentation
 

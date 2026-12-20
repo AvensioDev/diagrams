@@ -15,6 +15,8 @@
     h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.025em; }
     p { margin: .25rem 0 0; color: #3c5555; }
     .canvas { border-top: 1px solid #d6e0dd; background: radial-gradient(circle, #cddbd6 1px, transparent 1px) 0 0 / 18px 18px, #f8faf9; }
+    .photo-example { margin-bottom: 1.25rem; }
+    .photo-flow { border-radius: 0 0 14px 14px; }
     #selection { --av-selection: #00756a; border-radius: 0 0 14px 14px; }
     #selection svg.av-diagram { width: 100%; height: clamp(22rem, 35vw, 32rem); }
     .request-root .av-card { --av-card: #e0f3ed; }
@@ -33,6 +35,14 @@
 <body>
   <main>
     <h1>Diagrams playground</h1>
+    <section class="photo-example">
+      <header>
+        <h2>Connect named ports</h2>
+        <p>Connect <strong>Crop · Result</strong> to <strong>Compare · Right</strong> to replace that input. Drag, click two pins or use Tab and Enter. Escape cancels.</p>
+        <p>Select a card to trace its inputs. Select it again to clear the trace.</p>
+      </header>
+      <div id="ports" class="photo-flow canvas"></div>
+    </section>
     <div class="examples">
       <section>
         <header>
@@ -57,6 +67,8 @@
   <script type="module">
     import { showSelection } from './selection.ts'
     import { showWorkflow } from './workflow.ts'
+    import { showPorts } from './ports.ts'
+    showPorts(document.querySelector('#ports'))
     showSelection(document.querySelector('#selection'), document.querySelector('output'), document.querySelector('.layout-menu'))
     showWorkflow(document.querySelector('#workflow'))
   </script>

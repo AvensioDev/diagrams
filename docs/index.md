@@ -46,4 +46,4 @@ Click a node to select it, or focus it with Tab and press Enter or Space. Call `
 - Look up card rendering, connection actions, selection, styling and zoom in the [API reference](./api).
 - Display a second view of a graph or create an independent diagram in [Subdiagrams & Views](./views).
 - Arrange a branch or a whole tree with [Hierarchical Layouts](./layouts).
-- Try the context menu and insert a step between two workflow cards in the [interactive examples](./examples).
+- [Connect named ports](./examples#connect-named-ports), trace a card’s inputs or insert a step between two workflow cards.

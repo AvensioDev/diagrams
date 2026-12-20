@@ -2,8 +2,8 @@ import { Graph, type Vertex, type Edge, AGraph, type GraphProperties, type Graph
 import { connection, setAttributes, svg, textWidth, titleLines, type NodeBox } from './svg.js'
 import { layoutHierarchy, type HierarchyLayoutOptions, type HierarchySource, type LayoutDirection } from './layout.js'
 import type { DiagramPoint } from './point.js'
-import { layoutDag, type DagLayoutOptions } from './dag.js'
-import { PortLayer, type PortOptions } from './ports.js'
+import { planDag, skipRoute, type DagLayoutOptions, type DagRouting } from './dag.js'
+import { PortLayer, portRoute, type DiagramPort, type PortOptions } from './ports.js'
 import { drawStatus, type NodeStatus } from './status.js'
 import stylesheet from './style.css?inline'
 
@@ -12,8 +12,8 @@ export type { IEdge, IVertex, NodeRenderer, EmitterContext } from '@avensio/grap
 export type { NodeBox } from './svg.js'
 
 export * from './layout.js'
-export * from './dag.js'
-export type { DiagramPort, PortConnection, PortEndpoint, PortOptions } from './ports.js'
+export { layoutDag, type DagLayoutOptions } from './dag.js'
+export type { DiagramPort, EdgePorts, PortConnection, PortEndpoint, PortOptions } from './ports.js'
 export type { NodeStatus } from './status.js'
 export * from './camera.js'
 export * from './edges.js'
@@ -65,6 +65,34 @@ export interface DiagramNode {
   box: NodeBox
 }
 
+/** A view-local set of related vertices and edges, addressed by graph objects or UUIDs. */
+export interface DiagramHighlight {
+  vertices?: Iterable<IVertex<unknown> | string>
+  edges?: Iterable<IEdge<unknown> | string>
+}
+
+function updateHighlights<T>(
+  previous: ReadonlySet<string>, items: Iterable<string | { uuid?: string }>,
+  views: ReadonlyMap<string, T>, toggle: (view: T, active: boolean) => void,
+) {
+  const ids = new Set<string>()
+  for (const item of items) {
+    const id = typeof item === 'string' ? item : item.uuid
+    if (id) ids.add(id)
+  }
+  for (const id of previous) {
+    if (ids.has(id)) continue
+    const view = views.get(id)
+    if (view) toggle(view, false)
+  }
+  for (const id of ids) {
+    if (previous.has(id)) continue
+    const view = views.get(id)
+    if (view) toggle(view, true)
+  }
+  return ids
+}
+
 function applyClasses(group: SVGGElement, previous: string | undefined, next: string | undefined) {
   if (previous === next) return
   for (const token of (previous ?? '').split(/\s+/).filter(Boolean)) group.classList.remove(token)
@@ -82,8 +110,39 @@ function activate(group: SVGGElement, run: () => void) {
   })
 }
 
-type NodeView<V> = DiagramNode & { vertex: V, index: number, position?: DiagramPoint, className?: string, card?: SVGForeignObjectElement }
+type CardSize = { width: number, height: number, portSpan: number }
+type NodeView<V> = DiagramNode & {
+  vertex: V
+  index: number
+  position?: DiagramPoint
+  size: CardSize
+  className?: string
+  card?: SVGForeignObjectElement
+  highlight?: SVGRectElement
+}
 type EdgeView<E> = { edge: E, className?: string, group: SVGGElement, path: SVGPathElement, label: SVGTextElement, action?: SVGGElement }
+
+function cardSize(size: CardSize, direction?: LayoutDirection) {
+  const { width, height, portSpan } = size
+  return direction === 'up' || direction === 'down'
+    ? { width: Math.max(width, portSpan), height }
+    : { width, height: Math.max(height, portSpan) }
+}
+
+function highlightNode(node: NodeView<unknown>, active: boolean) {
+  node.group.toggleAttribute('data-highlighted', active)
+  if (!active) {
+    node.highlight?.remove()
+    node.highlight = undefined
+    return
+  }
+  if (!node.highlight) {
+    node.highlight = svg('rect', { class: 'av-highlight', rx: 17, 'pointer-events': 'none' })
+    node.group.append(node.highlight)
+  }
+  const { x, y, width, height } = node.box
+  setAttributes(node.highlight, { x: x - 5, y: y - 5, width: width + 10, height: height + 10 })
+}
 
 /** Interactive SVG diagram with an owned or supplied graph and view-local selection. */
 export class Diagram<
@@ -98,6 +157,8 @@ export class Diagram<
   private readonly edgeViews = new Map<string, EdgeView<E>>()
   private readonly markerId = 'av-arrow-' + crypto.randomUUID()
   private readonly selection = new Set<V>()
+  private highlightedVertices = new Set<string>()
+  private highlightedEdges = new Set<string>()
   private redrawPending = false
 
   readonly graph: AGraph<Data, V, E, GraphEvents<Data>>
@@ -112,6 +173,7 @@ export class Diagram<
   private readonly defs = svg('defs')
   private readonly ownsSvg: boolean
   private readonly ports?: PortLayer<V, E>
+  private dag?: DagRouting<V>
 
   constructor(host: HTMLElement | SVGSVGElement, ...options: Vertex<Data> extends V ? Edge<Data> extends E ? [options?: DiagramOptions<V, E>] : never : never)
   constructor(host: HTMLElement | SVGSVGElement, graph: AGraph<Data, V, E, GraphEvents<Data>> | DiagramGraphTypes<Data, V, E>, options?: DiagramOptions<V, E>)
@@ -132,11 +194,20 @@ export class Diagram<
     this.viewport = new DiagramViewport(this.svg, {}, false)
     this.svg.classList.add('av-diagram')
     this.style.textContent = stylesheet
-    const marker = svg('marker', { id: this.markerId, viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' })
+    const marker = svg('marker', {
+      id: this.markerId, viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 12, markerHeight: 12,
+      markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse',
+    })
     marker.append(svg('path', { class: 'av-arrow', d: 'M0 0 L10 5 L0 10 Z' }))
     this.defs.append(this.style, marker)
     this.svg.append(this.defs, this.edgesGroup, this.nodesGroup)
-    if (this.options.ports) this.ports = new PortLayer(this.svg, this.viewport, this.options, this.lifecycle.signal)
+    if (this.options.ports) {
+      // The path ends at the pin's center. Keep its arrowhead outside the pin.
+      const portMarker = marker.cloneNode(true) as SVGMarkerElement
+      setAttributes(portMarker, { id: this.markerId + '-port', refX: 16 })
+      this.defs.append(portMarker)
+      this.ports = new PortLayer(this.svg, this.viewport, this.options, this.lifecycle.signal)
+    }
     if (this.options.keyboardNavigation) {
       this.nodesGroup.addEventListener('keydown', event => this.navigate(event), { signal: this.lifecycle.signal })
     }
@@ -224,14 +295,7 @@ export class Diagram<
     event.preventDefault()
     if (!next) return
     next.group.focus()
-    const { box } = next
-    const camera = this.viewport.viewBox
-    if (box.x < camera.minX || box.x + box.width > camera.minX + camera.width ||
-        box.y < camera.minY || box.y + box.height > camera.minY + camera.height) {
-      this.viewport.setViewBox({
-        ...camera, minX: box.x + (box.width - camera.width) / 2, minY: box.y + (box.height - camera.height) / 2,
-      })
-    }
+    this.viewport.reveal(next.box)
   }
 
   /** Create a nested diagram with its own empty graph and independent events. */
@@ -290,10 +354,19 @@ export class Diagram<
   /** Editors can supply their domain's branch membership, order and measurements. */
   protected hierarchySource(): HierarchySource<V | BranchNode> { return this.graphHierarchy() }
 
-  /** Place all visible vertices after their predecessors without modifying the graph. */
+  /**
+   * Place visible vertices after their predecessors and route shortcuts outside the layers.
+   * Throws a RangeError for cycles before replacing this view's layout.
+   */
   arrangeDag(options: DagLayoutOptions = {}): Map<V, DiagramPoint> {
     const source = this.graphHierarchy()
-    const positions = layoutDag(Array.from(this.nodes.values(), view => view.vertex), source.children, source.bounds, options)
+    const vertices = Array.from(this.nodes.values(), view => view.vertex)
+    const bounds = (vertex: V) => {
+      const { size } = this.nodes.get(vertex.uuid!)!
+      return { ...source.bounds(vertex), ...cardSize(size, options.direction) }
+    }
+    const { positions, routing } = planDag(vertices, source.children, bounds, options)
+    this.dag = routing
     this.applyLayoutPositions(positions)
     return positions
   }
@@ -303,6 +376,7 @@ export class Diagram<
     const source = this.graphHierarchy()
     if (this.nodes.get(root.uuid!)?.vertex !== root) return new Map()
     const positions = layoutHierarchy(root, source.children, source.bounds, options)
+    if (positions.size) this.dag = undefined
     this.applyLayoutPositions(positions)
     return positions
   }
@@ -328,7 +402,10 @@ export class Diagram<
         positions.set(node, point)
       }
     }
-    if (positions.size) this.applyLayoutPositions(positions)
+    if (positions.size) {
+      this.dag = undefined
+      this.applyLayoutPositions(positions)
+    }
   }
 
   /** Place the descendants of the given root in columns to its right. */
@@ -375,6 +452,7 @@ export class Diagram<
 
   /** Resume using the layout callback and graph coordinates in this view. */
   resetLayout() {
+    this.dag = undefined
     for (const view of this.nodes.values()) view.position = undefined
     this.draw()
   }
@@ -404,7 +482,10 @@ export class Diagram<
     this.activeMenu?.close()
     this.viewport.dispose()
     this.lifecycle.abort()
+    this.dag = undefined
     this.selection.clear()
+    this.highlightedVertices.clear()
+    this.highlightedEdges.clear()
     this.nodes.clear()
     this.edgeViews.clear()
     this.defs.remove()
@@ -415,6 +496,23 @@ export class Diagram<
 
   getNode(id: string): DiagramNode | undefined { return this.nodes.get(id) }
   getEdgePath(id: string) { return this.edgeViews.get(id)?.path }
+
+  /** Find a rendered port by vertex UUID, direction and stable port ID. */
+  getPort(vertexId: string, direction: DiagramPort['direction'], portId: string): SVGGElement | undefined {
+    const node = this.nodes.get(vertexId)
+    return node && this.ports?.get(node.vertex, direction, portId)
+  }
+
+  /** Replace the highlight without redrawing cards, changing selection or fitting the viewport. */
+  setHighlight(highlight: DiagramHighlight) {
+    this.highlightedVertices = updateHighlights(this.highlightedVertices, highlight.vertices ?? [], this.nodes, highlightNode)
+    this.highlightedEdges = updateHighlights(this.highlightedEdges, highlight.edges ?? [], this.edgeViews, (edge, active) => {
+      edge.group.toggleAttribute('data-highlighted', active)
+    })
+  }
+
+  /** Clear both sets of highlights in this view. */
+  clearHighlight() { this.setHighlight({}) }
 
   get selectedVertices(): ReadonlySet<V> { return new Set(this.selection) }
 
@@ -441,6 +539,7 @@ export class Diagram<
 
   private draw() {
     this.redrawPending = false
+    if (this.ports) this.ports.direction = this.dag?.direction ?? 'right'
     let selectionChanged = false
     const liveNodes = new Set<string>()
     let nextY = 0
@@ -457,11 +556,16 @@ export class Diagram<
         const text = svg('text', { class: 'av-title' })
         group.append(rect, text)
         this.nodesGroup.append(group)
-        view = { vertex, group, rect, text, box: { x: 0, y: 0, width: 0, height: 0 }, index }
+        view = {
+          vertex, group, rect, text, index,
+          box: { x: 0, y: 0, width: 0, height: 0 },
+          size: { width: 0, height: 0, portSpan: 0 },
+        }
         this.nodes.set(id, view)
         activate(group, () => this.select(this.nodes.get(id)!.vertex))
       }
       if (view.vertex !== vertex) {
+        this.dag?.layers.delete(view.vertex)
         this.ports?.forget(view.vertex)
         view.position = undefined
         if (this.selection.delete(view.vertex)) {
@@ -476,6 +580,7 @@ export class Diagram<
     for (const [id, view] of this.nodes) {
       if (liveNodes.has(id)) continue
       view.group.remove()
+      this.dag?.layers.delete(view.vertex)
       this.ports?.forget(view.vertex)
       this.nodes.delete(id)
       if (this.selection.delete(view.vertex)) selectionChanged = true
@@ -489,6 +594,7 @@ export class Diagram<
       let view = this.edgeViews.get(edge.uuid)
       if (!view) {
         const group = svg('g', { 'data-edge': edge.uuid })
+        group.toggleAttribute('data-highlighted', this.highlightedEdges.has(edge.uuid))
         if (this.options.contextMenu) group.setAttribute('tabindex', '0')
         const path = svg('path', { class: 'av-link' })
         const label = svg('text', { class: 'av-label' })
@@ -518,6 +624,7 @@ export class Diagram<
       this.edgeViews.delete(id)
     }
     this.fit()
+    this.ports?.refreshTargets()
   }
 
   /** Refresh a positioned vertex and its incident paths, e.g. during dragging. */
@@ -531,31 +638,37 @@ export class Diagram<
       if (line) this.drawEdge(line)
     }
     this.fit()
+    this.ports?.refreshTargets()
   }
 
   private drawNode(view: NodeView<V>, nextY: number) {
     const { vertex, group, rect, text } = view
     const title = this.options.nodeTitle?.(vertex) ?? vertex.title ?? ''
     const layout = this.options.layout?.(vertex, view.index)
-    const width = Math.max(40, layout?.width ?? 192)
+    const cardWidth = Math.max(40, layout?.width ?? 192)
     group.dataset.nodeType = vertex.type ?? ''
     const className = this.options.nodeClass?.(vertex)
     applyClasses(group, view.className, className)
     view.className = className
     const renderer = this.options.renderNode
     const card = typeof renderer === 'function' ? renderer(vertex) : renderer?.emit(vertex)
-    const lines = titleLines(title, width - 28)
+    const lines = titleLines(title, cardWidth - 28)
     const status = this.options.nodeStatus?.(vertex)
     const footerHeight = status ? 26 : 0
     const ports = this.options.ports?.(vertex) ?? []
     const inputs = ports.filter(port => port.direction === 'input').length
-    const portHeight = ports.length ? 24 * (Math.max(inputs, ports.length - inputs) + 1) : 0
-    const height = Math.max(layout?.height ?? 60, (card ? 0 : lines.length * 22 + 20) + footerHeight, portHeight)
+    view.size = {
+      width: cardWidth,
+      height: Math.max(layout?.height ?? 60, (card ? 0 : lines.length * 22 + 20) + footerHeight),
+      portSpan: ports.length ? 24 * (Math.max(inputs, ports.length - inputs) + 1) : 0,
+    }
+    const { width, height } = cardSize(view.size, this.dag?.direction)
     const x = view.position?.x ?? layout?.x ?? vertex.point?.x ?? 0
     const baseY = layout?.y ?? vertex.point?.y ?? nextY
     const y = view.position?.y ?? baseY
     view.box = { x, y, width, height }
     setAttributes(rect, { x, y, width, height })
+    if (this.highlightedVertices.has(vertex.uuid!)) highlightNode(view, true)
     group.setAttribute('aria-label', title)
     if (card) {
       if (!view.card) {
@@ -590,13 +703,16 @@ export class Diagram<
     const className = this.options.edgeClass?.(edge)
     applyClasses(view.group, view.className, className)
     view.className = className
-    const { d, x, y } = this.options.routeEdge?.(edge, from.box, to.box)
-      ?? this.ports?.edgePath(edge, from.vertex, to.vertex)
-      ?? connection(from.box, to.box)
-    path.setAttribute('d', d)
-    if (this.options.directed?.(edge) ?? edge.isDirected()) path.setAttribute('marker-end', `url(#${this.markerId})`)
-    else path.removeAttribute('marker-end')
     label.textContent = this.options.edgeLabel?.(edge) ?? edge.title ?? ''
+    const custom = this.options.routeEdge?.(edge, from.box, to.box)
+    const ports = custom ? undefined : this.ports?.edgeAnchors(edge, from.vertex, to.vertex)
+    const { d, x, y } = custom
+      ?? (this.dag && skipRoute(this.dag, from, to, label.textContent, ports))
+      ?? (ports ? portRoute(ports.from, ports.to, this.dag?.direction ?? 'right') : connection(from.box, to.box))
+    path.setAttribute('d', d)
+    const marker = ports ? this.markerId + '-port' : this.markerId
+    if (this.options.directed?.(edge) ?? edge.isDirected()) path.setAttribute('marker-end', `url(#${marker})`)
+    else path.removeAttribute('marker-end')
     view.group.setAttribute('aria-label', label.textContent || 'Connection')
     setAttributes(label, { x, y: y - (action ? 13 : 0) })
     action?.setAttribute('transform', `translate(${x} ${y + (label.textContent ? 14 : 0)})`)

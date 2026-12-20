@@ -22,15 +22,16 @@ Pass an HTML container or an SVG element to `new Diagram(host, options)`. Add ve
 
 ## Ports and connection requests
 
-Port IDs are unique per vertex and direction. An application can localize the accessible name of a port through its `label`. The library passes the optional `type` through to validation and exposes it as `data-type`.
+Return an array of `DiagramPort` objects for each card. IDs must be nonempty and unique per vertex and direction. You can rename a `label`, reorder the array, or reuse an ID on another card without changing the saved connections. The optional `type` is available to the application validator and as `data-type`.
 
 ```ts
-import { Diagram, type Edge } from '@avensio/diagrams'
+import { Diagram, type DiagramPort, type Edge, type EdgePorts } from '@avensio/diagrams'
 
-const endpoints = new Map<Edge, { from: string, to: string }>()
+const host = document.querySelector<HTMLElement>('#diagram')!
+const endpoints = new Map<Edge, EdgePorts>()
 const diagram = new Diagram(host, {
   keyboardNavigation: true,
-  ports: () => [
+  ports: (): DiagramPort[] => [
     { id: 'value', label: 'Value input', direction: 'input', type: 'number' },
     { id: 'result', label: 'Result output', direction: 'output', type: 'number' },
   ],
@@ -45,9 +46,36 @@ const diagram = new Diagram(host, {
   },
   edgePorts: edge => endpoints.get(edge),
 })
+
+const start = diagram.graph.createVertex('Start')
+const end = diagram.graph.createVertex('End')
+diagram.graph.addVertex(start)
+diagram.graph.addVertex(end)
+diagram.render()
+diagram.getPort(start.uuid, 'output', 'result')?.focus()
 ```
 
-With `onConnect`, select one port and then the opposite port by click or with Tab and Enter or Space. You can also drag from one port to the other. Escape cancels the gesture. The application receives a request oriented from output to input in either direction. A validation result of `false` or a diagnostic string rejects it. Only the application commits edits. Without `onConnect`, ports are display-only. The optional `routeEdge` callback takes priority over port routing. If endpoints are missing, the edge uses the normal card anchors.
+With `onConnect`, click two pins or drag between them. For the keyboard, focus a port with Tab and press Enter or Space, then repeat at the other end. The viewport pans to reveal off-screen ports at the current zoom. Escape cancels and returns focus to the first port. Start at either end. Every `PortConnection<V>` has a `from` output and a `to` input. Each `PortEndpoint<V>` carries the original vertex and port.
+
+Keep `validateConnection` free of side effects. It runs once for each visible opposite port when a gesture starts, again when the view updates and once more for the submitted pair. A check marks a valid destination. A cross marks a rejected one. Hover, drag over or focus a target to see the diagnostic. The hint stays legible as you zoom. A string supplies the reason, while `false` shows a generic message. Only a submitted rejection calls `onInvalidConnection`. Only an accepted request calls `onConnect`. The application decides which edges to create, replace or store.
+
+`getPort(vertexId, direction, portId)` returns the rendered SVG group or `undefined` for hidden or missing ports. A candidate exposes `data-connection-target="valid"` or `"invalid"` and an accessible description. Style feedback with `--av-port-valid`, `--av-port-invalid`, `--av-port-hint` and `--av-port-hint-text`. Omit `onConnect` for display-only ports. A custom `routeEdge` takes priority over automatic routing. Missing endpoint IDs fall back to card anchors.
+
+## Highlight related cards and edges
+
+`setHighlight` replaces the trace in one view. The optional `vertices` and `edges` fields of `DiagramHighlight` accept iterables of graph objects or UUIDs. The view tracks their IDs across redraws. The application chooses which items belong together. See the [interactive upstream trace](./examples#connect-named-ports).
+
+```ts
+const edge = diagram.graph.createEdge(start, end, '')
+endpoints.set(edge, { from: 'result', to: 'value' })
+diagram.setHighlight({ vertices: [edge.from, edge.to], edges: [edge] })
+// Later, when the user dismisses the trace
+diagram.clearHighlight()
+```
+
+These calls change the SVG highlight in place. They preserve selection, focus, manual positions, the active layout and the viewport. Style the outline and connection with `--av-highlight` or target `[data-highlighted]` on a node or edge group.
+
+## Keyboard navigation and status
 
 Keyboard navigation is opt-in. The arrow keys move focus spatially among visible cards. Home and End focus the first and last card. Enter and Space select the focused card. The viewport pans to reveal cards outside the view.
 

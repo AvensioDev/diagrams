@@ -41,4 +41,6 @@ For a domain-specific hierarchy or persisted coordinates, import `layoutHierarch
 
 For a filtered view, only edges whose endpoints are both visible affect the result. Repeated links between the same pair count once. The layout reads edges from `from` to `to` and throws a `RangeError` on cycles before changing any positions. It leaves the graph’s coordinates and incident edges intact. Call `resetLayout()` to restore the previous coordinate source.
 
+In this layout, inputs face the preceding layer and outputs face the next. A connection that skips at least one layer follows an outside lane and keeps its label there. A custom `routeEdge` overrides this path. Call `arrangeDag` again to recompute the layers after changing the topology or card sizes. Ordinary edits and highlights keep the current positions. Try the [two-input comparison](./examples#connect-named-ports).
+
 The DOM-independent `layoutDag(nodes, childrenOf, boundsOf, options)` takes an iterable of nodes, a callback returning each node’s successors and a callback returning its measured bounds. It returns a map from node to point. Choose `left`, `right`, `up` or `down`. Keep the returned coordinates in separate view state if the application needs to persist them.

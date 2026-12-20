@@ -1,6 +1,6 @@
 import { screenToWorld, zoomAt, type ViewBoxLike } from './camera.js'
 import { normalizeRect, type Rect } from './geometry.js'
-import { svg, setAttributes } from './svg.js'
+import { svg, setAttributes, type NodeBox } from './svg.js'
 
 export interface ViewportOptions {
   onChange?: (box: ViewBoxLike, zoomDelta: number) => void
@@ -135,6 +135,19 @@ export class DiagramViewport {
   fit(box: ViewBoxLike) {
     if (this.autoFit) this.canvas.setAttribute('width', String(box.width))
     this.apply(box, 0)
+  }
+
+  /** Center an off-screen focus target without changing the zoom level. */
+  reveal(box: NodeBox) {
+    const camera = this.viewBox
+    if (camera.width <= 0 || camera.height <= 0) return
+    if (box.x >= camera.minX && box.x + box.width <= camera.minX + camera.width &&
+        box.y >= camera.minY && box.y + box.height <= camera.minY + camera.height) return
+    this.setViewBox({
+      ...camera,
+      minX: box.x + (box.width - camera.width) / 2,
+      minY: box.y + (box.height - camera.height) / 2,
+    })
   }
 
   setViewBox(box: ViewBoxLike, zoomDelta = 0) {

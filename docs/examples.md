@@ -4,12 +4,26 @@ import Example from './.vitepress/Example.vue'
 
 # Interactive diagram examples
 
-From the package checkout, run the following commands and open the local Vite URL. Both examples also ship in the npm package under `examples/`.
+From the package checkout, run the following commands and open the local Vite URL. The examples also ship in the npm package under `examples/`.
 
 ```sh
 pnpm install
 pnpm dev
 ```
+
+## Connect named ports
+
+**Photo** feeds both **Crop** and **Tint**. Their results meet at the **Left** and **Right** inputs of **Compare**. The original file travels directly to **Export**, around the intermediate layers.
+
+Select **Crop · Result** and hover or focus **Export · Pair** to see a rejection. Choose **Compare · Right** to replace its incoming edge. Drag between pins, click each one, or press Tab and Enter at each end. Escape cancels. The example decides which types match and how to replace a connection.
+
+Select a card to highlight its predecessors and their edges. Select it again to clear the trace while keeping the card selected.
+
+<Example ports />
+
+<<< ../examples/ports.ts
+
+<<< ../examples/ports.css
 
 ## Arrange a branch in the request hierarchy
 

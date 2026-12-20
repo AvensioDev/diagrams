@@ -33,7 +33,7 @@ function editor() {
   })
   const port = (id: string) => diagram.svg.querySelector<SVGGElement>('[data-port="' + id + '"]')!
   const update = (value?: NodeStatus) => { status = value; diagram.updateVertex(a) }
-  return { graph, a, b, c, diagram, onConnect, onInvalidConnection, port, update, outputs }
+  return { graph, a, b, c, diagram, onConnect, onInvalidConnection, port, update, outputs, inputs }
 }
 
 it('routes by endpoint, validates before submitting and leaves graph mutations to the application', () => {
@@ -75,16 +75,127 @@ it('keeps focus across progress updates and cancels pending endpoints on Escape,
   keyboard(port('in'), 'Escape')
   expect(document.activeElement).toBe(out)
   expect(out.getAttribute('aria-pressed')).toBe('false')
+  expect(diagram.svg.querySelector('[data-connection-target]')).toBeNull()
   click(out)
   outputs.length = 0
   update()
   expect(node.group.querySelector('.av-status')).toBeNull()
   expect(node.group.hasAttribute('data-status')).toBe(false)
   expect(port('out')).toBeNull()
+  expect(port('in').hasAttribute('aria-description')).toBe(false)
   click(port('in'))
   diagram.dispose()
   click(out)
   expect(onConnect).not.toHaveBeenCalled()
+})
+
+it('previews valid and rejected destinations, announces the reason and checks again on submission', () => {
+  const { diagram, b, port, inputs, onConnect, onInvalidConnection } = editor()
+  const out = port('out'), wrong = port('wrong'), accepted = port('in')
+  const status = diagram.svg.querySelector('[role=status]')!
+  out.focus()
+  keyboard(out, 'Enter')
+  expect(out.hasAttribute('data-connection-target')).toBe(false)
+  expect(accepted.dataset.connectionTarget).toBe('valid')
+  expect(wrong.dataset.connectionTarget).toBe('invalid')
+  expect(wrong.getAttribute('aria-description')).toBe('Type mismatch')
+  wrong.focus()
+  expect(status.textContent).toContain('Type mismatch')
+  expect(onInvalidConnection).not.toHaveBeenCalled()
+  expect(onConnect).not.toHaveBeenCalled()
+
+  inputs[0].type = 'text'
+  diagram.updateVertex(b)
+  expect(document.activeElement).toBe(wrong)
+  expect(wrong.dataset.connectionTarget).toBe('valid')
+  expect(status.textContent).not.toContain('Type mismatch')
+  inputs[0].type = 'number'
+  keyboard(wrong, ' ')
+  expect(onConnect).not.toHaveBeenCalled()
+  expect(onInvalidConnection).toHaveBeenCalledTimes(1)
+  expect(status.textContent).toContain('Type mismatch')
+  expect(diagram.svg.querySelector('[data-connection-target]')).toBeNull()
+  keyboard(wrong, 'Escape')
+  expect(status.textContent).toBe('')
+  expect(status.hasAttribute('aria-label')).toBe(false)
+  expect(status.hasAttribute('data-invalid')).toBe(false)
+  diagram.dispose()
+})
+
+it('checks reverse gestures from output to input and shows a fallback for boolean rejections', () => {
+  const { diagram, graph, a, b, outputs, inputs } = editor()
+  const onConnect = vi.fn(), onInvalidConnection = vi.fn()
+  const second = new Diagram(document.body, graph, {
+    ports: v => v === a ? outputs : v === b ? inputs : [],
+    validateConnection: ({ from, to }) => from.vertex === a && to.vertex === b && to.port.id === 'in',
+    onConnect, onInvalidConnection,
+  })
+  const input = second.getPort(b.uuid, 'input', 'wrong')!
+  const output = second.getPort(a.uuid, 'output', 'out')!
+  click(input)
+  expect(output.dataset.connectionTarget).toBe('invalid')
+  expect(diagram.svg.querySelector('[data-connection-target]')).toBeNull()
+  output.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
+  expect(second.svg.querySelector('[role=status]')!.textContent).toContain('Connection not allowed')
+  click(output)
+  expect(onConnect).not.toHaveBeenCalled()
+  expect(onInvalidConnection).toHaveBeenCalledTimes(1)
+  click(second.getPort(b.uuid, 'input', 'in')!)
+  expect(output.dataset.connectionTarget).toBe('valid')
+  click(output)
+  expect(onConnect).toHaveBeenCalledTimes(1)
+  expect(onConnect.mock.calls[0][0].from.vertex).toBe(a)
+  expect(second.svg.querySelector('[data-connection-target]')).toBeNull()
+  expect(second.svg.querySelector('[role=status]')!.textContent).toBe('')
+  second.dispose()
+  diagram.dispose()
+})
+
+it('reveals a keyboard destination outside the view without changing zoom, selection or layout', () => {
+  const { diagram, a, b, port } = editor()
+  diagram.arrangeDag()
+  diagram.select(a)
+  const origin = diagram.getNode(b.uuid)!.box
+  const { viewport } = diagram
+  viewport.setViewBox({ minX: 152, minY: -40, width: 80, height: 80 }, -3)
+  port('out').focus()
+  keyboard(port('out'), 'Enter')
+  port('in').focus()
+  expect(viewport.viewBox).toEqual({ minX: origin.x - 40, minY: -28, width: 80, height: 80 })
+  expect(viewport.zoomCount).toBe(-3)
+  expect(diagram.selectedVertices).toEqual(new Set([a]))
+  expect(diagram.getNode(b.uuid)!.box).toBe(origin)
+  expect(port('in').dataset.connectionTarget).toBe('valid')
+  keyboard(port('in'), 'Escape')
+  expect(document.activeElement).toBe(port('out'))
+  expect(viewport.viewBox.minX).toBe(152)
+  diagram.dispose()
+})
+
+it('keeps an open diagnostic readable across zoom, relabeling and a rejected submission', () => {
+  const { diagram, b, port, inputs, onInvalidConnection } = editor()
+  diagram.arrangeDag()
+  Object.defineProperties(diagram.svg, { clientWidth: { value: 600 }, clientHeight: { value: 300 } })
+  diagram.viewport.setViewBox({ minX: 0, minY: -150, width: 600, height: 300 })
+  click(port('out'))
+  port('wrong').focus()
+  const hint = diagram.svg.querySelector('[role=status]')!
+  const reason = hint.lastElementChild
+  expect(reason?.textContent).toContain('Type mismatch')
+  expect(hint.getAttribute('transform')).toContain('scale(1)')
+  diagram.viewport.setZoomFactor(2)
+  expect(hint.getAttribute('transform')).toContain('scale(0.5)')
+  expect(hint.lastElementChild).toBe(reason)
+  expect(onInvalidConnection).not.toHaveBeenCalled()
+  keyboard(port('wrong'), 'Enter')
+  inputs[0].label = 'Count'
+  diagram.updateVertex(b)
+  diagram.viewport.setZoomFactor(1)
+  expect(hint.textContent).toContain('Review · Count')
+  expect(hint.textContent).toContain('Type mismatch')
+  expect(hint.getAttribute('transform')).toContain('scale(1)')
+  expect(onInvalidConnection).toHaveBeenCalledTimes(1)
+  diagram.dispose()
 })
 
 it('supports pointer drawing, cancellation and repeated redraws without duplicate requests', () => {
@@ -98,8 +209,13 @@ it('supports pointer drawing, cancellation and repeated redraws without duplicat
   pointer(port('out'), 'pointerdown', 1)
   pointer(port('out'), 'pointermove', 8)
   expect(diagram.svg.querySelector('.av-preview')).not.toBeNull()
+  expect(port('in').dataset.connectionTarget).toBe('valid')
+  pointer(port('wrong'), 'pointermove', 20)
+  expect(diagram.svg.querySelector('[role=status]')!.textContent).toContain('Type mismatch')
   pointer(port('in'), 'pointercancel', 30)
   expect(diagram.svg.querySelector('.av-preview')).toBeNull()
+  expect(diagram.svg.querySelector('[data-connection-target]')).toBeNull()
+  expect(diagram.svg.querySelector('[role=status]')!.textContent).toBe('')
   expect(onConnect).not.toHaveBeenCalled()
   pointer(port('out'), 'pointerdown', 1)
   pointer(port('out'), 'pointermove', 8)

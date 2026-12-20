@@ -31,6 +31,20 @@
 
 .av-diagram .av-arrow {
   fill: var(--av-line, #465e70);
+  fill: context-stroke;
+}
+
+.av-diagram .av-node > .av-highlight {
+  fill: none;
+  stroke: var(--av-highlight, #007566);
+  stroke-width: 3;
+}
+.av-diagram [data-edge][data-highlighted] > .av-link {
+  stroke: var(--av-highlight, #007566);
+  stroke-width: 4;
+}
+.av-diagram [data-edge][data-highlighted] > .av-label {
+  fill: var(--av-highlight, #007566);
 }
 
 .av-diagram .av-label {
@@ -86,6 +100,38 @@
 .av-diagram .av-port[role=button]:hover .av-pin {
   stroke: var(--av-focus, #77269b);
   stroke-width: 5;
+}
+.av-diagram .av-port[data-connection-target] .av-pin {
+  r: 8px;
+  fill: var(--av-port-valid, #00735f);
+  stroke: var(--av-port-valid, #00735f);
+}
+.av-diagram .av-port[data-connection-target=invalid] .av-pin {
+  fill: var(--av-port-invalid, #ac2939);
+  stroke: var(--av-port-invalid, #ac2939);
+}
+.av-diagram .av-port[data-connection-target]:is(:hover, :focus-visible) .av-pin {
+  stroke: var(--av-focus, #77269b);
+  stroke-width: 3;
+}
+.av-diagram .av-port-mark {
+  stroke: white;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.av-diagram .av-port-hint rect {
+  fill: var(--av-port-hint, #162e40);
+}
+.av-diagram .av-port-hint[data-invalid] rect {
+  fill: var(--av-port-invalid, #ac2939);
+}
+.av-diagram .av-port-hint text {
+  fill: var(--av-port-hint-text, white);
+  font: 600 14px system-ui, sans-serif;
+  dominant-baseline: central;
+  user-select: none;
 }
 .av-diagram .av-preview {
   stroke: var(--av-port, #165ab5);

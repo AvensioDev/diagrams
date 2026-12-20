@@ -1,0 +1,34 @@
+.photo-flow {
+  overflow: auto;
+  --av-highlight: #047565;
+}
+.photo-flow svg.av-diagram {
+  width: 100%;
+  min-width: 42rem;
+  margin: auto;
+}
+.photo-flow svg.av-diagram.vertical { min-width: 20rem; }
+.photo-card {
+  position: relative;
+  height: 100%;
+  text-align: center;
+  color: #162e40;
+  font: 16px/1.3 system-ui, sans-serif;
+}
+.photo-card strong {
+  display: block;
+  padding-top: 7px;
+}
+.photo-card span {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: #3c5555;
+}
+.photo-flow svg:not(.vertical) .photo-card .input { left: 12px; }
+.photo-flow svg:not(.vertical) .photo-card .output { right: 12px; }
+.photo-flow .vertical .photo-card { display: grid; place-items: center; }
+.photo-flow .vertical .photo-card strong { padding: 0; }
+.photo-flow .vertical .photo-card span { transform: translateX(-50%); }
+.photo-flow .vertical .photo-card .input { top: 8px; }
+.photo-flow .vertical .photo-card .output { bottom: 8px; }

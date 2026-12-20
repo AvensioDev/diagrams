@@ -1,8 +1,22 @@
+import type { LayoutDirection } from './layout.js'
+
 export interface NodeBox {
   x: number
   y: number
   width: number
   height: number
+}
+
+export type Anchor = Pick<NodeBox, 'x' | 'y'>
+
+export function sideAnchor(box: NodeBox, direction: LayoutDirection, side: 'input' | 'output', fraction = 0.5): Anchor {
+  const horizontal = direction === 'right' || direction === 'left'
+  const farSide = (direction === 'right' || direction === 'down') === (side === 'output')
+  const offset = farSide ? 1 : 0
+  return {
+    x: box.x + box.width * (horizontal ? offset : fraction),
+    y: box.y + box.height * (horizontal ? fraction : offset),
+  }
 }
 
 export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string | number> = {}) {

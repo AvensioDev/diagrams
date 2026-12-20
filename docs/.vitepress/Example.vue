@@ -2,25 +2,27 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { showSelection } from '../../examples/selection'
 import { showWorkflow } from '../../examples/workflow'
+import { showPorts } from '../../examples/ports'
 
-const props = defineProps<{ workflow?: boolean }>()
+const props = defineProps<{ workflow?: boolean, ports?: boolean }>()
 const host = ref<HTMLElement>()
 const output = ref<HTMLOutputElement>()
 const menuButton = ref<HTMLButtonElement>()
-let view: ReturnType<typeof showSelection> | ReturnType<typeof showWorkflow>
+let view: { dispose(): void } | undefined
 onBeforeUnmount(() => view?.dispose())
 onMounted(() => {
-  if (props.workflow) view = showWorkflow(host.value!)
+  if (props.ports) view = showPorts(host.value!)
+  else if (props.workflow) view = showWorkflow(host.value!)
   else view = showSelection(host.value!, output.value!, menuButton.value!)
 })
 </script>
 
 <template>
-  <div v-if="!workflow" class="controls" lang="en">
+  <div v-if="!workflow && !ports" class="controls" lang="en">
     <button ref="menuButton" type="button">Layout menu</button>
     <label>Selected: <output ref="output">None</output></label>
   </div>
-  <div ref="host" lang="en" :class="{ 'request-hierarchy': !workflow }"></div>
+  <div ref="host" lang="en" :class="{ 'request-hierarchy': !workflow && !ports, 'photo-flow': ports }"></div>
 </template>
 
 <style scoped>

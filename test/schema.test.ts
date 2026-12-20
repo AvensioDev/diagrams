@@ -57,6 +57,7 @@ it('uses node and edge types for application cards, named pins, classes and inde
   expect(d.graph.edges.size).toBe(1)
   const [edge] = d.graph.edges
   expect(edge.data?.diagramPorts).toEqual(ports)
+  expect(edge.ports).toBe(edge.data?.diagramPorts)
   expect(edge.type).toBe('handoff')
   expect(edge.title).toBe('Next')
   const path = d.getEdgePath(edge.uuid)!

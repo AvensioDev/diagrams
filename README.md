@@ -79,7 +79,7 @@ Default styles are embedded. Set CSS variables on the host, use `nodeClass` and 
 
 ## Import and export editable graphs
 
-The same installation includes `@avensio/diagrams/io`. Open GraphML, yEd GraphML, draw.io, Graphviz DOT, PlantUML mind maps and a small LaTeX/TikZ subset. The renderer entry stays independent of the parsers.
+The same installation includes `@avensio/diagrams/io`. Its `DiagramIO` delegates file conversion to Graph IO and adds view geometry, filters and browser downloads. Open GraphML, yEd GraphML, draw.io, Graphviz DOT, PlantUML mind maps and a small LaTeX/TikZ subset. The renderer entry stays independent of the parsers.
 
 ```ts
 import { Diagram } from '@avensio/diagrams'
@@ -97,7 +97,7 @@ document.querySelector('#save')!.addEventListener('click', async () => {
 })
 ```
 
-Pass a `File` to `io.readFile(file)`. Export the graph for stored coordinates or a view for its current card positions and filtered membership. Inspect `warnings` when crossing formats. [Format support and custom adapters](https://docs.avensio.de/packages/diagrams/docs/io) · [File exchange example](./examples/exchange.ts)
+Pass a `File` to `io.readFile(file)`. Export the graph for stored coordinates or a view for its current card positions and filtered membership. Inspect `warnings` when crossing formats. Pass a shared `GraphIO` to `new DiagramIO(registry)` to reuse application formats. Both classes are available from `@avensio/diagrams/io`. [Editor guide](https://docs.avensio.de/packages/diagrams/docs/io) · [Format support and custom adapters](https://docs.avensio.de/packages/graph/docs/io) · [File exchange example](./examples/exchange.ts)
 
 ## Playground
 

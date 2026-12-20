@@ -1,11 +1,11 @@
-import { Graph, type Vertex, type Edge, AGraph, type GraphProperties, type GraphEvents, type IEdge, type IVertex } from '@avensio/graph'
+import { Graph, undirectedPairs, type Vertex, type Edge, AGraph, type GraphProperties, type GraphEvents, type IEdge, type IVertex } from '@avensio/graph'
 import { connection, projectedLink, setAttributes, svg, textWidth, titleLines, type NodeBox } from './svg.js'
 import { layoutHierarchy, type HierarchyLayoutOptions, type HierarchySource, type LayoutDirection } from './layout.js'
 import type { DiagramPoint } from './point.js'
 import { planLayers, type DagLayoutOptions, type LayeredLayoutOptions } from './layered.js'
 import { LayerRoutes } from './layerRouting.js'
 import { PortLayer, portRoute, type DiagramPort, type EdgePorts, type PortOptions, type PortConnection } from './ports.js'
-import { assertDag, checkDag, definition, undirectedPairs, validatePosition, type DiagramEdgeSpec, type DiagramNodeSpec, type DiagramSchema, type EdgeEndings, type NodePosition } from './schema.js'
+import { assertDag, checkDag, definition, validatePosition, type DiagramEdgeSpec, type DiagramNodeSpec, type DiagramSchema, type EdgeEndings, type NodePosition } from './schema.js'
 import { EdgeMarkers } from './markers.js'
 import { bindMovement, isCanvasTarget, type DiagramDragOptions } from './interaction.js'
 import { DiagramEditor, type DiagramEditorOptions } from './DiagramEditor.js'
@@ -16,7 +16,7 @@ import { GroupLayer, type DiagramGroup } from './groups.js'
 import { drawStatus, type NodeStatus } from './status.js'
 import stylesheet from './style.css?inline'
 
-export { Edge, Graph, Vertex, VertexEmitter } from '@avensio/graph'
+export { Edge, Graph, Vertex, VertexEmitter, undirectedPairs } from '@avensio/graph'
 export type { IEdge, IVertex, NodeRenderer, EmitterContext } from '@avensio/graph'
 export type { NodeBox } from './svg.js'
 
@@ -304,7 +304,7 @@ export class Diagram<
 
   /** Resolve the endpoint IDs with the same mapping as the rendered connection. */
   edgePortsOf(edge: E): EdgePorts | undefined {
-    return this.options.edgePorts ? this.options.edgePorts(edge) : edge.data?.diagramPorts
+    return this.options.edgePorts ? this.options.edgePorts(edge) : edge.data?.diagramPorts ?? edge.ports
   }
 
   private isDirected(spec: DiagramEdgeSpec) {
@@ -343,7 +343,11 @@ export class Diagram<
   private createConnection(from: V, to: V, spec: DiagramEdgeSpec) {
     const edge = this.graph.createEdge(from, to, spec.title ?? '', this.isDirected(spec))
     if (spec.type !== undefined) edge.type = spec.type
-    if (spec.ports) edge.data = { ...edge.data, diagramPorts: { ...spec.ports } }
+    if (spec.ports) {
+      edge.ports = { ...spec.ports }
+      // Keep the existing diagram data contract and the graph writer on the same pair.
+      edge.data = { ...edge.data, diagramPorts: edge.ports }
+    }
     return edge
   }
 

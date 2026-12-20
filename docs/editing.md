@@ -64,7 +64,7 @@ flow.select(proof)
 
 Call `flow.portsOf(vertex)` to resolve a static list or a `ports(vertex)` function. A pin keeps its identity when its label changes. Top-level `layout`, `ports`, `nodeClass`, `renderNode`, `edgeClass` and `edgeEndings` can override schema defaults. A single `renderNode` or a `VertexEmitter` also works without a schema.
 
-`addNode` returns an actual graph vertex. Its optional `position` sets the initial top-left coordinates in this view. `connect` returns a graph edge and stores named endpoints at `edge.data.diagramPorts`. Call `canConnect(from, to, spec)` for `true` or a rejection message. Invalid connections throw `RangeError` before inserting an edge. `disconnect(edge)` also removes the matching reverse entry of an undirected pair.
+`addNode` returns an actual graph vertex. Its optional `position` sets the initial top-left coordinates in this view. `connect` returns a graph edge and exposes named endpoints as `edge.ports` and `edge.data.diagramPorts`. Imported edges carry the IDs in `edge.ports`. Use `diagram.edgePortsOf(edge)` to include application overrides. Call `canConnect(from, to, spec)` for `true` or a rejection message. Invalid connections throw `RangeError` before inserting an edge. `disconnect(edge)` also removes the matching reverse entry of an undirected pair.
 
 For custom storage, supply `edgePorts` and `onConnect` as in the [photo example](./examples#connect-named-ports). An explicit `onConnect` takes precedence over `autoConnect`. Without either option, the pins are read-only. Programmatic `connect` checks named endpoints and the validator when `spec.ports` is present. A connection without `ports` joins the cards directly.
 

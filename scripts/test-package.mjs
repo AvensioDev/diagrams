@@ -10,6 +10,8 @@ const require = createRequire(import.meta.url)
 const cjs = require(manifest.name)
 const graphEsm = await import('@avensio/graph')
 const graphCjs = require('@avensio/graph')
+assert.equal((await import(manifest.name + '/io')).GraphIO, (await import('@avensio/graph/io')).GraphIO)
+assert.equal(require(manifest.name + '/io').GraphIO, require('@avensio/graph/io').GraphIO)
 for (const name of ['Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
   assert.equal(esm[name], graphEsm[name])
   assert.equal(cjs[name], graphCjs[name])
@@ -23,12 +25,14 @@ for (const [main, exchange] of [
   [cjs, require(manifest.name + '/io')],
   [browser.diagrams, browser.diagramsIO],
 ]) {
-  const io = new exchange.DiagramIO()
+  const registry = new exchange.GraphIO()
+  const io = new exchange.DiagramIO(registry)
+  assert.equal(io.graphIO, registry)
   const { graph } = await io.read('digraph { a -> b }')
   assert.ok(graph instanceof main.Graph)
   for (const id of ['graphml', 'yworks', 'drawio', 'dot', 'plantuml', 'tikz']) {
     const file = await io.write(graph, id)
-    const result = await io.read(file.text)
+    const result = exchange.diagramImport(await registry.read(file.text))
     assert.equal(result.format.id, id)
     assert.equal(result.graph.vertices.size, 2)
     assert.equal(result.graph.edges.size, 1)

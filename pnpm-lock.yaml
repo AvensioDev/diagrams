@@ -189,17 +189,8 @@ importers:
   .:
     dependencies:
       '@avensio/graph':
-        specifier: ^1.0.0
-        version: 1.0.0
-      '@ts-graphviz/ast':
-        specifier: ^3.0.11
-        version: 3.0.11
-      entities:
-        specifier: ^9.0.0
-        version: 9.0.0
-      saxes:
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^1.1.0
+        version: 1.1.0
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -247,13 +238,13 @@ importers:
 packages:
 
   '@avensio/event-emitter@1.0.0':
-    resolution: {integrity: sha512-k+5H+O9CpTvs8N/zh1IxP3mQ4dXh21vzwdk/r4tCEangjF8QSy+gi4EdqakjgOH1TNYlM0nxacpqH/HQ6I+USg==}
+    resolution: {integrity: sha512-k+5H+O9CpTvs8N/zh1IxP3mQ4dXh21vzwdk/r4tCEangjF8QSy+gi4EdqakjgOH1TNYlM0nxacpqH/HQ6I+USg==, tarball: https://registry.npmjs.org/@avensio/event-emitter/-/event-emitter-1.0.0.tgz}
 
-  '@avensio/graph@1.0.0':
-    resolution: {integrity: sha512-Cx0lHqf2VHBTHD2qxxp3UsbPLBzGh4XoWDPyI3OEWZMDHdk9b0eBKGiKyJwFL+6PA56bVuh8xBNseygBhgvUPQ==}
+  '@avensio/graph@1.1.0':
+    resolution: {integrity: sha512-Bh70dcL2zgydVpJhDNFK6lwDPB2gLIrPgDi5j6+LB1YkoqSpAWdLCXjuksoJpKZ/oX0Bi365Y/7ciYLWFksiyA==}
 
   '@avensio/shared@2.0.2':
-    resolution: {integrity: sha512-ORQ0evX8NrzkgwtYl0XA8m/czOKj+I/4NpZiIVxpxC1xo0zuZ9O51Jk52otBCu/FBqb3u5r2vBVAmSnPlmpayg==}
+    resolution: {integrity: sha512-ORQ0evX8NrzkgwtYl0XA8m/czOKj+I/4NpZiIVxpxC1xo0zuZ9O51Jk52otBCu/FBqb3u5r2vBVAmSnPlmpayg==, tarball: https://registry.npmjs.org/@avensio/shared/-/shared-2.0.2.tgz}
 
   '@babel/helper-string-parser@7.29.20':
     resolution: {integrity: sha512-sPRQqeKNPZPktD7DhGmytVyH0Ay2SSAMww5db18ElaHSYjeQAJU6sDteBQSNRK9lJyOMPReVD5AzsFDAE2vhew==}
@@ -1878,10 +1869,13 @@ snapshots:
 
   '@avensio/event-emitter@1.0.0': {}
 
-  '@avensio/graph@1.0.0':
+  '@avensio/graph@1.1.0':
     dependencies:
       '@avensio/event-emitter': 1.0.0
       '@avensio/shared': 2.0.2
+      '@ts-graphviz/ast': 3.0.11
+      entities: 9.0.0
+      saxes: 6.0.0
 
   '@avensio/shared@2.0.2': {}
 

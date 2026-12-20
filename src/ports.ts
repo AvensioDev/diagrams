@@ -1,3 +1,4 @@
+import type { EdgePorts } from '@avensio/graph'
 import type { LayoutDirection } from './layout.js'
 import { drawPortHint } from './portHint.js'
 import { setAttributes, sideAnchor, svg, type Anchor, type NodeBox } from './svg.js'
@@ -21,11 +22,7 @@ export interface PortConnection<V> {
   to: PortEndpoint<V>
 }
 
-/** IDs of an edge's output on its source and input on its destination. */
-export interface EdgePorts {
-  from: string
-  to: string
-}
+export type { EdgePorts } from '@avensio/graph'
 
 export interface PortOptions<V, E> {
   ports?: (vertex: V) => readonly DiagramPort[]

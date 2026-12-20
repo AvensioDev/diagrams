@@ -1,6 +1,6 @@
 # Import and export
 
-Open a graph, edit it and download it in another format in the [interactive example](./examples#import-and-export). The file adapters live under `@avensio/diagrams/io`. The renderer entry stays independent of the parsers. One installation includes both.
+Open a graph, edit it and download it in another format in the [interactive example](./examples#import-and-export). One installation includes `DiagramIO` and the readers and writers from [Graph IO](https://docs.avensio.de/packages/graph/docs/io). The main renderer bundle stays independent of the parsers.
 
 ```sh
 pnpm add @avensio/diagrams
@@ -60,78 +60,36 @@ Use `io.write(view, formatId)` for the nodes that pass the view filter, their co
 
 The adapters exchange graph titles, node and edge titles, endpoints and supported metadata. The graph supplies the titles even when a renderer shows a different caption. Arbitrary application `data`, HTML cards, CSS, menu callbacks, additional diagrams and camera state stay in the application. For an image of the rendered view, use `downloadSVG` or `downloadPNG` from the main entry.
 
-## Format support
+## Formats and file metadata
 
-Both reading and writing are available for the following IDs. Check `result.warnings` before committing a conversion. Choose GraphML to preserve stable IDs, parallel edges, mixed directions, weights, types, port pairs and XYZ coordinates across a read/write cycle.
+Choose `graphml`, `yworks`, `drawio`, `dot`, `plantuml` or `tikz`. Check the [format table, limits and supported subsets](https://docs.avensio.de/packages/graph/docs/io#format-support) before converting. Inspect `warnings` on both import and export. A PlantUML mind map needs a single rooted tree, for example.
 
-| ID | Files | Supported content and boundaries |
-| --- | --- | --- |
-| `graphml` | `.graphml`, `.xml` | [GraphML](https://docs.yworks.com/graphml/schema-doc/) nodes, edges, defaults and per-edge direction. Keys resolve through `attr.name`. ID-only nodes display their ID. Nested graphs, hyperedges and external graphs are unsupported. |
-| `yworks` | `.graphml` | The same reader also recognizes [yWorks GraphML](https://docs.yworks.com/yfiles/doc/developers-guide/graphml.html) node geometry, node labels and edge labels. The writer emits shape nodes and polyline edges with basic styling. |
-| `drawio` | `.drawio`, `.xml` | [draw.io XML](https://www.drawio.com/docs/reference/file-format/) including raw `mxGraphModel`, wrappers and compressed pages. The writer produces uncompressed editable XML. HTML becomes plain text. Groups flatten to absolute positions. Connectors require two vertex endpoints. |
-| `dot` | `.dot`, `.gv` | [Graphviz DOT](https://graphviz.org/doc/info/lang.html) through the [ts-graphviz AST parser](https://ts-graphviz.github.io/docs/ts-graphviz/guides/using-ast/). Handles chained edges, grouped endpoints, defaults, isolated nodes and flattened subgraphs. Mixed graphs use `digraph` with `dir=none` for undirected connections. DOT Y increases upwards. |
-| `plantuml` | `.puml`, `.plantuml` | One rooted [PlantUML mind map](https://plantuml.com/mindmap-diagram). Reads repeated `*`, `#` or `+`/`-` level markers. Writes star levels. Titles and parentage survive. IDs regenerate. Multiple parents, cycles, undirected links and disconnected trees prevent export. |
-| `tikz` | `.tex`, `.tikz` | A single [TikZ picture](https://tikz.dev/tikz-shapes) with one named `\node … at (x,y) {title};` or straight `\draw` per line. Supports the numeric Java generator output, simple edge captions and arrow direction. The writer escapes plain text and keeps IDs in comments. General TeX programs are outside this subset. |
+The shared registry checks the content first, then an unambiguous file extension or MIME type. Supply a format ID to override detection. Use `io.readFile(file, { format: 'drawio', page: 1 })` for the second page.
 
-The supported fields are deliberately narrower than each editor's full document model. A different tool can discard extra properties when it saves a file. Keep original files when preserving styling or unknown fields matters. The readers never deserialize Java objects, evaluate TeX or expand PlantUML directives.
+File coordinates become `vertex.point`. Pass `result.layout` to restore the saved dimensions. `diagram.edgePortsOf(edge)` reads an explicit application mapping first, then the diagram's stored IDs or the imported `edge.ports`. Define the matching [port schema](./editing) in the application. A file cannot define connection permissions or supply executable renderers.
 
-### Format and page selection
+## Share a registry
 
-`read(text, { format: 'graphml' })` explicitly selects a reader. Otherwise the first matching content signature wins, followed by a unique filename extension and a unique MIME type. Standalone XML has no single diagram meaning. `io.detect(text, hints)` lets a UI inspect the chosen format. `io.formats` supplies names, file extensions, MIME types and available directions.
-
-The `page` option selects one draw.io page or one top-level GraphML graph. Indices start at zero. The default is the first page. Warnings identify the selected page of a multi-page document. Each export writes one diagram.
+`@avensio/diagrams/io` re-exports `GraphIO` and its adapter types. Pass a registry to `new DiagramIO(registry)` to share the same adapters with code that runs without the editor. Registration on either instance is visible to the other. A separate `new DiagramIO()` has its own registry.
 
 ```ts
-import { DiagramIO } from '@avensio/diagrams/io'
+import { Diagram } from '@avensio/diagrams'
+import { DiagramIO, GraphIO, diagramImport, type GraphFormat } from '@avensio/diagrams/io'
 
-const io = new DiagramIO()
-const pages = '<graphml><graph edgedefault="directed"/>' +
-  '<graph edgedefault="directed"><node id="second"/></graph></graphml>'
-const result = await io.read(pages, { page: 1 })
-const dot = await io.write(result.graph, 'dot')
-console.log(dot.text, result.warnings)
-```
-
-Text conversion works without a browser DOM. In Node.js, pass UTF-8 content from `readFile` in `node:fs/promises` to `io.read` and save `result.text` with `writeFile`. The browser helper `io.readFile` accepts a `Blob` or `File`. Compressed draw.io pages need `DecompressionStream('deflate-raw')`. Input and inflated pages are each limited to 8 MiB, with up to 25,000 nodes, 50,000 logical edges and 128 XML levels. XML document types are rejected. For untrusted files, keep imported labels in text fields and validate application-specific constraints before attaching a custom renderer.
-
-### Ports and layout
-
-`read` places file coordinates in `vertex.point` and exposes optional sizes through `result.layout(vertex)`. Pass the callback to the view, then apply a new layout only when needed. A view export reads paired IDs from `diagram.edgePortsOf(edge)`. A graph export reads `edge.data.diagramPorts`. Define the matching [port schema](./editing) in the application. The file adapter cannot infer permissions, node renderers or valid port combinations.
-
-## Add a format
-
-Implement a reader, a writer or both. This example accepts an ordered text list and creates a chain. The reverse operation exports the current titles in insertion order. Register it only for the application that needs it.
-
-```ts
-import { DiagramIO, type DiagramFormat } from '@avensio/diagrams/io'
-
-const steps: DiagramFormat = {
-  id: 'steps',
-  name: 'Step list',
-  extensions: ['steps'],
-  mime: 'text/x-steps',
-  read(text, out) {
-    const titles = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
-    titles.forEach((title, i) => {
-      out.node({ id: String(i), title })
-      if (i > 0) out.edge({ from: String(i - 1), to: String(i) })
-    })
-  },
-  write({ nodes, warn }) {
-    warn('Only the ordered titles are saved.')
-    return nodes.map(n => n.title.replace(/\r?\n/g, ' ')).join('\n')
-  },
+const registry = new GraphIO()
+const io = new DiagramIO(registry)
+const titles: GraphFormat = {
+  id: 'titles', name: 'Titles', extensions: ['txt'], mime: 'text/plain',
+  write: ({ nodes }) => nodes.map(node => node.title).join('\n'),
 }
+registry.register(titles)
 
-const io = new DiagramIO().register(steps)
-const result = await io.read('Plan\nReview\nRelease', { fileName: 'tasks.steps' })
-console.log((await io.write(result.graph, 'steps')).text)
+const input = await registry.read('digraph { Plan -> Review }')
+const { graph, layout } = diagramImport(input)
+const view = new Diagram(document.querySelector<HTMLElement>('#diagram')!, graph, { layout })
+console.log((await io.write(view, 'titles')).text)
 ```
 
-`new DiagramIO([steps])` enables just that adapter. Add a `matches(text)` predicate for automatic recognition without a filename. If a dialect shares an existing signature, import `diagramFormats` and put the more specific reader first with `new DiagramIO([dialect, ...diagramFormats])`. Each adapter needs a distinct ID.
+`diagramImport(input)` adapts an already parsed result. The editor receives the same graph object. When the editor opens the file itself, `io.read` and `io.readFile` already include this step.
 
-Adapter methods may return promises. Call `out.setGraph({ id, title })` for document metadata, `out.node` and `out.edge` for content, and `out.warn` for a recoverable omission. Throw on invalid input. The registry validates IDs and resolves endpoints after reading. A writer receives a temporary snapshot with one record per logical edge.
-
-Keep format-specific syntax in its own adapter. Prefer a maintained parser for complex grammars and map the parsed values to the reader calls above. Test an independently produced input file, a round trip and an unsupported case for each extension. A new dialect then needs changes only in the affected adapter and its fixtures.
-
-[Typed interchange API](./api/@avensio/namespaces/io/README) · [Interactive example](./examples#import-and-export)
+See [how to add a reader or writer](https://docs.avensio.de/packages/graph/docs/io#add-a-format), the [typed interchange API](./api/@avensio/namespaces/io/README) and the [interactive example](./examples#import-and-export).

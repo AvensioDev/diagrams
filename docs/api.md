@@ -6,17 +6,19 @@ Pass an HTML container or an SVG element to `new Diagram(host, options)`. Use `a
 
 ## Import and export
 
-Import `DiagramIO` and `downloadDiagram` from `@avensio/diagrams/io`. The [file exchange guide](./io) describes every supported format and how to add a reader or writer. See the [typed interchange API](./api/@avensio/namespaces/io/README) for the full contracts.
+Import `DiagramIO` and `downloadDiagram` from `@avensio/diagrams/io`. See the [file exchange guide](./io) for view exports and the [Graph IO guide](https://docs.avensio.de/packages/graph/docs/io) for formats and adapter contracts. See the [typed interchange API](./api/@avensio/namespaces/io/README) for the full contracts.
 
 | Call | Result |
 | --- | --- |
-| `new DiagramIO(formats?)` | A local registry. Omit the list to enable the built-in adapters. |
+| `new DiagramIO(registryOrFormats?)` | Share a `GraphIO`, supply a format list or omit the argument for the default registry. |
+| `io.graphIO` | The underlying registry for graph-only operations. |
+| `diagramImport(result)` | Adapt a `GraphImport` to the editor without copying the graph. |
 | `io.register(format)` | Add a reader, writer or both. Duplicate IDs throw. |
 | `io.detect(text, hints?)` | A matching reader or `undefined`. |
 | `await io.read(text, options?)` / `await io.readFile(file, options?)` | A new graph, a layout callback for card sizes, the matched format and warnings. |
 | `await io.write(viewOrGraph, formatId)` | Exported text, the chosen format and warnings. |
 | `downloadDiagram(file, fileName?)` | Trigger a browser download of an export. |
-| `diagram.edgePortsOf(edge)` | The effective output/input IDs from `edgePorts` or `edge.data.diagramPorts`. |
+| `diagram.edgePortsOf(edge)` | The effective output/input IDs from `edgePorts`, `edge.data.diagramPorts` or `edge.ports`. |
 
 ## Cards, connections and interaction
 

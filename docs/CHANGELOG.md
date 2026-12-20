@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add [import and export](./io) for GraphML, yEd GraphML, draw.io, Graphviz DOT, PlantUML mind maps and a LaTeX/TikZ subset. Register application formats through `@avensio/diagrams/io`.
+- Add [import and export](./io) for GraphML, yEd GraphML, draw.io, Graphviz DOT, PlantUML mind maps and a LaTeX/TikZ subset. Share a `GraphIO` registry with the view to reuse application formats.
 - Open, edit and download a graph in the [file exchange example](./examples#import-and-export).
 
 ## v1.1.0

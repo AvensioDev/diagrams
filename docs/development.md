@@ -14,7 +14,9 @@ pnpm pack --pack-destination /tmp
 
 The build produces ES modules, CommonJS, TypeScript declarations and browser globals. Load `dist/diagrams.iife.js` first and `dist/io.iife.js` for the optional `diagramsIO` global. The main bundle embeds the default SVG stylesheet. The tarball includes the runnable examples, their templates and styles.
 
-The package check imports both entry points as ES modules and CommonJS and exercises the browser globals. It writes and reads all six formats through each entry. Run `pnpm exec vitest run test/io*.test.ts` for file fixtures, round trips, adapter errors and filtered view exports.
+The package check imports both entry points as ES modules and CommonJS and exercises the browser globals. It writes and reads all six formats through each entry. Run `pnpm exec vitest run test/io*.test.ts` for the shared registry, filtered view exports and playground. File fixtures and adapter tests live in [Graph](https://docs.avensio.de/packages/graph/docs/development).
+
+Graph supplies the converters via `@avensio/graph/io` from version 1.1.0. In the monorepo, build both packages in dependency order with `pnpm --filter @avensio/diagrams... run build`. For independent releases, publish Graph first and verify the standalone lockfile against the published package before tagging Diagrams.
 
 ## Documentation
 

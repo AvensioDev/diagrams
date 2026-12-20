@@ -20,7 +20,7 @@ export default defineConfig(({ command, mode }) => {
       emptyOutDir: primary,
       license: mode === 'io-iife' && { fileName: 'io-licenses.md' },
       rollupOptions: {
-        external: standalone ? (io ? ['@avensio/graph'] : []) : ['@avensio/graph', '@ts-graphviz/ast', 'entities', 'saxes'],
+        external: standalone ? (io ? ['@avensio/graph'] : []) : ['@avensio/graph', '@avensio/graph/io'],
         output: { globals: { '@avensio/graph': 'diagrams' } },
       },
       target: 'es2020',

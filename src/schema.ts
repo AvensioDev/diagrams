@@ -90,22 +90,3 @@ export function assertDag<Data>(vertices: ReadonlySet<IVertex<Data>>, edges: Rea
 export function validatePosition({ x, y, z = 0 }: NodePosition) {
   if (![x, y, z].every(Number.isFinite)) throw new RangeError('Positions must be finite')
 }
-
-/** Graph represents an undirected connection by two opposite adjacency entries. */
-export function undirectedPairs<E extends IEdge<unknown>>(edges: Iterable<E>) {
-  const waiting = new Map<string, E[]>()
-  const pairs = new Map<E, E>()
-  for (const edge of edges) {
-    if (edge.isDirected()) continue
-    const a = edge.from.uuid, b = edge.to.uuid
-    const counterpart = waiting.get(JSON.stringify([b, a]))?.shift()
-    if (counterpart) pairs.set(edge, counterpart)
-    else {
-      const key = JSON.stringify([a, b])
-      const row = waiting.get(key) ?? []
-      row.push(edge)
-      waiting.set(key, row)
-    }
-  }
-  return pairs
-}

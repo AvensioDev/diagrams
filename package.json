@@ -1,6 +1,6 @@
 {
   "name": "@avensio/diagrams",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Interactive SVG diagrams for Avensio graphs, with custom cards, layouts and edge actions.",
   "type": "module",
   "main": "./dist/diagrams.cjs",
@@ -65,10 +65,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@avensio/graph": "^1.0.0",
-    "@ts-graphviz/ast": "^3.0.11",
-    "entities": "^9.0.0",
-    "saxes": "^6.0.0"
+    "@avensio/graph": "^1.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

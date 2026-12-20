@@ -1,82 +1,79 @@
-import { graphML, yWorksGraphML } from './graphml.js'
-import { drawio } from './drawio.js'
-import { dot } from './dot.js'
-import { plantUmlMindmap } from './plantuml.js'
-import { tikz } from './tikz.js'
-import { checkSize, readGraph, snapshot } from './graph.js'
-import type { DiagramExport, DiagramFormat, GraphSource, ReadOptions, ViewSource } from './format.js'
+import { GraphIO, type GraphExport, type GraphFile, type GraphFormat, type GraphImport, type GraphSource, type ReadOptions } from '@avensio/graph/io'
+import type { EdgePorts, IEdge, IVertex, NodeBox, NodePosition } from '../index.js'
 
-export type * from './format.js'
-export { graphML, yWorksGraphML, drawio, dot, plantUmlMindmap, tikz }
+export * from '@avensio/graph/io'
+export { graphFormats as diagramFormats } from '@avensio/graph/io'
+export type {
+  GraphExport as DiagramExport, GraphFormat as DiagramFormat,
+  GraphReader as DiagramReader, GraphWriter as DiagramWriter,
+} from '@avensio/graph/io'
 
-/** The two GraphML variants share a reader. Prefer the specific signature. */
-export const diagramFormats: readonly DiagramFormat[] = Object.freeze([
-  yWorksGraphML, graphML, drawio, dot, plantUmlMindmap, tikz,
-])
+/** Geometry for the Diagram constructor. Positions are already on vertex.point. */
+export interface DiagramImport extends GraphImport {
+  layout(vertex: IVertex<unknown>): Partial<NodeBox>
+}
 
-/** Local format selection and file interchange. No registration on Graph or global state. */
+/** Only the visible subset and view-specific positions are needed for export. */
+export interface ViewSource {
+  readonly graph: GraphSource
+  positionOf(vertex: IVertex<unknown>): NodePosition | undefined
+  getNode(id: string): { box: NodeBox } | undefined
+  edgePortsOf?(edge: IEdge<unknown>): EdgePorts | undefined
+}
+
+/** Mount a previously read graph without parsing it a second time. */
+export function diagramImport(result: GraphImport): DiagramImport {
+  return { ...result, layout: vertex => result.sizes.get(vertex.uuid!) ?? {} }
+}
+
+function storedPorts(edge: IEdge<unknown>): EdgePorts | undefined {
+  return edge.data?.diagramPorts ?? edge.ports
+}
+
+/** Adapt one GraphIO registry to live diagrams. Pass the same instance to share custom formats. */
 export class DiagramIO {
-  private readonly registry = new Map<string, DiagramFormat>()
+  readonly graphIO: GraphIO
 
-  constructor(formats: readonly DiagramFormat[] = diagramFormats) {
-    for (const format of formats) this.register(format)
+  constructor(formats: GraphIO | readonly GraphFormat[] = new GraphIO()) {
+    this.graphIO = 'formats' in formats ? formats : new GraphIO(formats)
   }
 
   get formats() {
-    return [...this.registry.values()]
+    return this.graphIO.formats
   }
 
-  register(format: DiagramFormat) {
-    if (!format.id || !format.extensions.length || (!format.read && !format.write)) throw new Error('Invalid diagram format.')
-    if (this.registry.has(format.id)) throw new Error(`Duplicate diagram format "${format.id}".`)
-    this.registry.set(format.id, format)
+  register(format: GraphFormat) {
+    this.graphIO.register(format)
     return this
   }
 
-  private format(id: string) {
-    const format = this.registry.get(id)
-    if (!format) throw new Error(`Unknown diagram format "${id}".`)
-    return format
+  detect(text: string, hints?: Pick<ReadOptions, 'fileName' | 'mime'>) {
+    return this.graphIO.detect(text, hints)
   }
 
-  /** Content takes precedence over filename and MIME. Ambiguous hints need an explicit ID. */
-  detect(text: string, { fileName, mime }: Pick<ReadOptions, 'fileName' | 'mime'> = {}): DiagramFormat | undefined {
-    const readers = this.formats.filter(f => f.read)
-    const matched = readers.find(f => f.matches?.(text))
-    if (matched) return matched
-    const byName = readers.filter(f => f.extensions.some(ext => fileName?.toLowerCase().endsWith(`.${ext}`)))
-    if (byName.length === 1) return byName[0]
-    const byMime = readers.filter(f => f.mime === mime?.split(';')[0].trim().toLowerCase())
-    if (byMime.length === 1) return byMime[0]
+  async read(text: string, options?: ReadOptions): Promise<DiagramImport> {
+    return diagramImport(await this.graphIO.read(text, options))
   }
 
-  async read(text: string, options: ReadOptions = {}) {
-    checkSize(text.length)
-    checkSize(new TextEncoder().encode(text).length)
-    const input = text.replace(/^\uFEFF/, '')
-    if (!input.trim()) throw new Error('Empty diagram input.')
-    const format = options.format !== undefined ? this.format(options.format) : this.detect(input, options)
-    if (!format) throw new Error('Unrecognized diagram. Choose an import format.')
-    return readGraph(input, format, options.page ?? 0)
+  async readFile(file: GraphFile, options?: ReadOptions): Promise<DiagramImport> {
+    return diagramImport(await this.graphIO.readFile(file, options))
   }
 
-  async readFile(file: Blob & { name?: string }, options: ReadOptions = {}) {
-    checkSize(file.size)
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
-    return this.read(text, { fileName: file.name, mime: file.type, ...options })
-  }
-
-  async write(source: GraphSource | ViewSource, formatId: string): Promise<DiagramExport> {
-    const format = this.format(formatId)
-    if (!format.write) throw new Error(`${format.name} does not support export.`)
-    const warnings = new Set<string>()
-    const text = await format.write(snapshot(source, message => warnings.add(message)))
-    return { text, format, warnings: [...warnings] }
+  write(source: GraphSource | ViewSource, formatId: string): Promise<GraphExport> {
+    if (!('graph' in source)) return this.graphIO.write(source, formatId, { ports: storedPorts })
+    return this.graphIO.write(source.graph, formatId, {
+      node(vertex) {
+        const box = source.getNode(vertex.uuid!)?.box
+        if (!box) return false
+        return { position: source.positionOf(vertex), width: box.width, height: box.height }
+      },
+      ports: edge => source.edgePortsOf ? source.edgePortsOf(edge) : storedPorts(edge),
+    })
   }
 }
 
-/** Download a completed export in a browser. File I/O is optional. */
-export function downloadDiagram(file: DiagramExport, fileName = `diagram.${file.format.extensions[0]}`) {
+/** Download a completed export in a browser. */
+export function downloadDiagram(file: GraphExport, fileName = `diagram.${file.format.extensions[0]}`) {
   const link = document.createElement('a')
   link.download = fileName
   link.href = URL.createObjectURL(new Blob([file.text], { type: `${file.format.mime};charset=utf-8` }))

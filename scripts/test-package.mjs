@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { runInNewContext } from 'node:vm'
 
 const manifest = JSON.parse(await readFile('package.json', 'utf8'))
-for (const file of [manifest.browser, ...Object.values(manifest.exports['.'])]) await access(file)
+for (const file of [manifest.browser, 'dist/io.iife.js', 'dist/io-licenses.md', ...Object.values(manifest.exports).flatMap(Object.values)]) await access(file)
 const esm = await import(manifest.name)
 const require = createRequire(import.meta.url)
 const cjs = require(manifest.name)
@@ -14,8 +14,26 @@ for (const name of ['Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
   assert.equal(esm[name], graphEsm[name])
   assert.equal(cjs[name], graphCjs[name])
 }
-const browser = {}
+const browser = { crypto: globalThis.crypto, TextEncoder, TextDecoder }
 runInNewContext(await readFile(manifest.browser, 'utf8'), browser)
+assert.equal(browser.diagramsIO, undefined)
+runInNewContext(await readFile('dist/io.iife.js', 'utf8'), browser)
+for (const [main, exchange] of [
+  [esm, await import(manifest.name + '/io')],
+  [cjs, require(manifest.name + '/io')],
+  [browser.diagrams, browser.diagramsIO],
+]) {
+  const io = new exchange.DiagramIO()
+  const { graph } = await io.read('digraph { a -> b }')
+  assert.ok(graph instanceof main.Graph)
+  for (const id of ['graphml', 'yworks', 'drawio', 'dot', 'plantuml', 'tikz']) {
+    const file = await io.write(graph, id)
+    const result = await io.read(file.text)
+    assert.equal(result.format.id, id)
+    assert.equal(result.graph.vertices.size, 2)
+    assert.equal(result.graph.edges.size, 1)
+  }
+}
 for (const name of ['Diagram', 'DiagramEditor', 'perspective', 'spherePoint', 'layoutDag', 'layoutLayered', 'ContextMenu', 'DiagramViewport', 'Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
   for (const entry of [esm, cjs, browser.diagrams]) assert.equal(typeof entry[name], 'function')
 }
@@ -26,6 +44,7 @@ for (const entry of [esm, cjs, browser.diagrams]) {
   }
 }
 for (const file of ['index.html', 'map.ts', 'map.css', 'network.ts', 'network.css', 'ports.ts', 'ports.css',
-  'loop.ts', 'loop.css', 'selection.ts', 'selectionActions.ts', 'workflow.ts', 'workflow.css']) {
+  'loop.ts', 'loop.css', 'exchange.ts', 'exchange.html', 'exchange.css',
+  'selection.ts', 'selectionActions.ts', 'workflow.ts', 'workflow.css']) {
   await access('examples/' + file)
 }

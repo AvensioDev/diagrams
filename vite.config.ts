@@ -3,22 +3,33 @@ import { fileURLToPath } from 'node:url'
 import dts from 'vite-plugin-dts'
 
 export default defineConfig(({ command, mode }) => {
-  if (command === 'serve' && mode !== 'test') return {
-    root: fileURLToPath(new URL('./examples', import.meta.url)),
-    resolve: { alias: { '@avensio/diagrams': fileURLToPath(new URL('./src/index.ts', import.meta.url)) } },
+  if (command === 'serve') return {
+    root: mode === 'test' ? undefined : fileURLToPath(new URL('./examples', import.meta.url)),
+    resolve: { alias: {
+      '@avensio/diagrams/io': fileURLToPath(new URL('./src/io/index.ts', import.meta.url)),
+      '@avensio/diagrams': fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+    } },
   }
+  const io = mode === 'io' || mode === 'io-iife'
+  const standalone = mode.endsWith('iife')
+  const primary = !standalone && !io
+  const name = io ? 'io' : 'diagrams'
   return {
-    plugins: mode === 'iife' ? [] : [dts({ insertTypesEntry: true, include: ['src'] })],
+    plugins: primary ? [dts({ insertTypesEntry: true, include: ['src'] })] : [],
     build: {
-      emptyOutDir: mode !== 'iife',
-      rollupOptions: { external: mode === 'iife' ? [] : ['@avensio/graph'] },
+      emptyOutDir: primary,
+      license: mode === 'io-iife' && { fileName: 'io-licenses.md' },
+      rollupOptions: {
+        external: standalone ? (io ? ['@avensio/graph'] : []) : ['@avensio/graph', '@ts-graphviz/ast', 'entities', 'saxes'],
+        output: { globals: { '@avensio/graph': 'diagrams' } },
+      },
       target: 'es2020',
       minify: false,
       lib: {
-        entry: 'src/index.ts',
-        name: 'diagrams',
-        formats: mode === 'iife' ? ['iife'] : ['es', 'cjs'],
-        fileName: format => format === 'cjs' ? 'diagrams.cjs' : `diagrams.${format}.js`,
+        entry: io ? 'src/io/index.ts' : 'src/index.ts',
+        name: io ? 'diagramsIO' : 'diagrams',
+        formats: standalone ? ['iife'] : ['es', 'cjs'],
+        fileName: format => format === 'cjs' ? `${name}.cjs` : `${name}.${format}.js`,
       },
     },
   }

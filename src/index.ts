@@ -4,7 +4,7 @@ import { layoutHierarchy, type HierarchyLayoutOptions, type HierarchySource, typ
 import type { DiagramPoint } from './point.js'
 import { planLayers, type DagLayoutOptions, type LayeredLayoutOptions } from './layered.js'
 import { LayerRoutes } from './layerRouting.js'
-import { PortLayer, portRoute, type DiagramPort, type PortOptions, type PortConnection } from './ports.js'
+import { PortLayer, portRoute, type DiagramPort, type EdgePorts, type PortOptions, type PortConnection } from './ports.js'
 import { assertDag, checkDag, definition, undirectedPairs, validatePosition, type DiagramEdgeSpec, type DiagramNodeSpec, type DiagramSchema, type EdgeEndings, type NodePosition } from './schema.js'
 import { EdgeMarkers } from './markers.js'
 import { bindMovement, isCanvasTarget, type DiagramDragOptions } from './interaction.js'
@@ -252,10 +252,10 @@ export class Diagram<
       this.edgesGroup.before(this.groups.element)
     }
     if (this.options.ports || Object.values(this.options.schema?.nodes ?? {}).some(type => type.ports)) {
-      const { autoConnect, onConnect, onInvalidConnection, edgePorts } = this.options
+      const { autoConnect, onConnect, onInvalidConnection } = this.options
       const spec = typeof autoConnect === 'object' && !onConnect ? autoConnect : {}
       this.ports = new PortLayer(this.svg, this.viewport, {
-        edgePorts: edgePorts ?? (edge => edge.data?.diagramPorts),
+        edgePorts: edge => this.edgePortsOf(edge),
         validateConnection: request => this.checkPorts(request, spec),
         onInvalidConnection,
         onConnect: onConnect ?? (autoConnect ? ({ from, to }) => {
@@ -300,6 +300,11 @@ export class Diagram<
   portsOf(vertex: V) {
     const ports = this.options.ports ?? definition(this.options.schema?.nodes, vertex.type)?.ports
     return (typeof ports === 'function' ? ports(vertex) : ports) ?? []
+  }
+
+  /** Resolve the endpoint IDs with the same mapping as the rendered connection. */
+  edgePortsOf(edge: E): EdgePorts | undefined {
+    return this.options.edgePorts ? this.options.edgePorts(edge) : edge.data?.diagramPorts
   }
 
   private isDirected(spec: DiagramEdgeSpec) {

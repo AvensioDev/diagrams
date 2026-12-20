@@ -77,6 +77,28 @@ Shift-click or press Shift+Space to toggle a card in the selection. With two or 
 
 Default styles are embedded. Set CSS variables on the host, use `nodeClass` and `edgeClass` for individual elements, or pass an HTML card renderer. A `VertexEmitter` can choose a renderer by node type.
 
+## Import and export editable graphs
+
+The same installation includes `@avensio/diagrams/io`. Open GraphML, yEd GraphML, draw.io, Graphviz DOT, PlantUML mind maps and a small LaTeX/TikZ subset. The renderer entry stays independent of the parsers.
+
+```ts
+import { Diagram } from '@avensio/diagrams'
+import { DiagramIO, downloadDiagram } from '@avensio/diagrams/io'
+
+const io = new DiagramIO()
+const { graph, layout } = await io.read('digraph { Design -> Review [label="2 days later"] }')
+const view = new Diagram(document.querySelector<HTMLElement>('#diagram')!, graph, { layout })
+view.arrangeLayered()
+view.enableEditing()
+
+document.querySelector('#save')!.addEventListener('click', async () => {
+  const file = await io.write(view, 'drawio')
+  downloadDiagram(file, 'review.drawio')
+})
+```
+
+Pass a `File` to `io.readFile(file)`. Export the graph for stored coordinates or a view for its current card positions and filtered membership. Inspect `warnings` when crossing formats. [Format support and custom adapters](https://docs.avensio.de/packages/diagrams/docs/io) · [File exchange example](./examples/exchange.ts)
+
 ## Playground
 
-Run `pnpm install` and `pnpm dev` in the package checkout. Explore the [editable garden and 3D cloud](./examples/map.ts), [grouped system architecture](./examples/network.ts), [named ports](./examples/ports.ts), [review loop](./examples/loop.ts), [decision tree](./examples/selection.ts) and [approval workflow](./examples/workflow.ts). All six examples ship in the tarball. [API and interactive examples](https://docs.avensio.de/packages/diagrams/docs/)
+Run `pnpm install` and `pnpm dev` in the package checkout. Explore the [editable garden and 3D cloud](./examples/map.ts), [file exchange](./examples/exchange.ts), [grouped system architecture](./examples/network.ts), [named ports](./examples/ports.ts), [review loop](./examples/loop.ts), [decision tree](./examples/selection.ts) and [approval workflow](./examples/workflow.ts). All examples ship in the tarball. [API and interactive examples](https://docs.avensio.de/packages/diagrams/docs/)

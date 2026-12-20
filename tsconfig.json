@@ -8,7 +8,10 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
-    "paths": { "@avensio/diagrams": ["./src/index.ts"] },
+    "paths": {
+      "@avensio/diagrams": ["./src/index.ts"],
+      "@avensio/diagrams/io": ["./src/io/index.ts"]
+    },
     "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,

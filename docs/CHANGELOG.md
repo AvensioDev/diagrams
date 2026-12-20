@@ -1,6 +1,11 @@
 # Changelog
 
-## v1.1.0 (unreleased)
+## Unreleased
+
+- Add [import and export](./io) for GraphML, yEd GraphML, draw.io, Graphviz DOT, PlantUML mind maps and a LaTeX/TikZ subset. Register application formats through `@avensio/diagrams/io`.
+- Open, edit and download a graph in the [file exchange example](./examples#import-and-export).
+
+## v1.1.0
 
 - Add opt-in input and output ports with pointer and keyboard connection requests, validation callbacks and edge anchoring.
 - Add a status and progress footer for application cards and SVG titles, plus optional arrow-key navigation.

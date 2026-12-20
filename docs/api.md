@@ -4,6 +4,20 @@
 
 Pass an HTML container or an SVG element to `new Diagram(host, options)`. Use `addNode` and `connect` to create graph objects through the [schema and validation API](./editing). You can also work directly with `diagram.graph`. To display a graph your application already owns, pass it as the second argument to `new Diagram(host, graph, options)`.
 
+## Import and export
+
+Import `DiagramIO` and `downloadDiagram` from `@avensio/diagrams/io`. The [file exchange guide](./io) describes every supported format and how to add a reader or writer. See the [typed interchange API](./api/@avensio/namespaces/io/README) for the full contracts.
+
+| Call | Result |
+| --- | --- |
+| `new DiagramIO(formats?)` | A local registry. Omit the list to enable the built-in adapters. |
+| `io.register(format)` | Add a reader, writer or both. Duplicate IDs throw. |
+| `io.detect(text, hints?)` | A matching reader or `undefined`. |
+| `await io.read(text, options?)` / `await io.readFile(file, options?)` | A new graph, a layout callback for card sizes, the matched format and warnings. |
+| `await io.write(viewOrGraph, formatId)` | Exported text, the chosen format and warnings. |
+| `downloadDiagram(file, fileName?)` | Trigger a browser download of an export. |
+| `diagram.edgePortsOf(edge)` | The effective output/input IDs from `edgePorts` or `edge.data.diagramPorts`. |
+
 ## Cards, connections and interaction
 
 | Option | Use |

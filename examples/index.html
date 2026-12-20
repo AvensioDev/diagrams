@@ -45,6 +45,7 @@
       <nav aria-label="Examples">
         <a href="#garden">Mind map &amp; 3D</a>
         <a href="#photos">Ports</a>
+        <a href="#exchange">Import &amp; export</a>
         <a href="#system">Architecture</a>
         <a href="#cycle">Loop</a>
         <a href="#tree">Hierarchy</a>
@@ -66,6 +67,13 @@
         <p>Shift-click two cards to move them together. Right-click for selection actions or right-drag to pan.</p>
       </header>
       <div id="ports" class="photo-flow canvas"></div>
+    </section>
+    <section id="exchange">
+      <header>
+        <h2>Import and export</h2>
+        <p>Drop a file here or edit the source. Drag a card, double-click to rename it or press Tab to add a child. Files stay in this browser.</p>
+      </header>
+      <div id="exchange-tools"></div>
     </section>
     <section id="system">
       <header>
@@ -110,6 +118,8 @@
     import { showLoop } from './loop.ts'
     import { showMap } from './map.ts'
     import { showNetwork } from './network.ts'
+    import { showExchange } from './exchange.ts'
+    showExchange(document.querySelector('#exchange-tools'))
     showMap(document.querySelector('#map'))
     showNetwork(document.querySelector('#network'))
     showPorts(document.querySelector('#ports'))

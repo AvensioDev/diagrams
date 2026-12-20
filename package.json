@@ -19,7 +19,7 @@
   ],
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build && vite build --mode iife",
+    "build": "vite build && vite build --mode iife && vite build --mode io && vite build --mode io-iife",
     "postbuild": "node scripts/test-package.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
@@ -29,7 +29,7 @@
     "docs:dev": "vitepress dev docs/ --open",
     "docs:build": "pnpm docs:api && vitepress build docs/",
     "docs:preview": "vitepress preview docs/",
-    "docs:api": "typedoc --options typedoc.config.ts --tsconfig tsconfig.docs.json src/index.ts"
+    "docs:api": "typedoc --options typedoc.config.ts --tsconfig tsconfig.docs.json scripts/api.ts"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
@@ -49,6 +49,12 @@
       "import": "./dist/diagrams.es.js",
       "require": "./dist/diagrams.cjs",
       "default": "./dist/diagrams.es.js"
+    },
+    "./io": {
+      "types": "./dist/io/index.d.ts",
+      "import": "./dist/io.es.js",
+      "require": "./dist/io.cjs",
+      "default": "./dist/io.es.js"
     }
   },
   "files": [
@@ -59,7 +65,10 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@avensio/graph": "^1.0.0"
+    "@avensio/graph": "^1.0.0",
+    "@ts-graphviz/ast": "^3.0.11",
+    "entities": "^9.0.0",
+    "saxes": "^6.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -191,6 +191,15 @@ importers:
       '@avensio/graph':
         specifier: ^1.0.0
         version: 1.0.0
+      '@ts-graphviz/ast':
+        specifier: ^3.0.11
+        version: 3.0.11
+      entities:
+        specifier: ^9.0.0
+        version: 9.0.0
+      saxes:
+        specifier: ^6.0.0
+        version: 6.0.0
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -549,6 +558,14 @@ packages:
 
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
+
+  '@ts-graphviz/ast@3.0.11':
+    resolution: {integrity: sha512-qvMIq3PnsKZSHagT036G7eKlnDEF/jev4+oIzb7zL9N8BaLMgEQBYhxNeAh7fbjJVccpztXP6ogt4wSigJ1yug==}
+    engines: {node: '>=20'}
+
+  '@ts-graphviz/common@3.0.7':
+    resolution: {integrity: sha512-WCaTR5dai3lL8vOzmb0NLQ13kZiW3jYNdnp0G8sLcGGAntzTBFr8vO/qO+5AII+cjXZWwnO5uX9RazPetonfPA==}
+    engines: {node: '>=20'}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -2118,6 +2135,12 @@ snapshots:
       '@types/hast': 3.0.5
 
   '@shikijs/vscode-textmate@10.1.0': {}
+
+  '@ts-graphviz/ast@3.0.11':
+    dependencies:
+      '@ts-graphviz/common': 3.0.7
+
+  '@ts-graphviz/common@3.0.7': {}
 
   '@types/chai@5.2.3':
     dependencies:

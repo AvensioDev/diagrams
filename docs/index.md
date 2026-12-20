@@ -43,6 +43,7 @@ Click a node to select it, or focus it with Tab and press Enter or Space. Call `
 
 ## Explore further
 
+- [Open a diagram file and export an edited graph](./io) or try the [interactive converter](./examples#import-and-export).
 - Define node types, connection rules and keyboard commands in [Editing & Schemas](./editing).
 - Add [overlay controls or a 3D view](./spatial) and explore [grouped components](./examples#system-architecture).
 - Look up card rendering, connection actions, selection, styling and zoom in the [API reference](./api).

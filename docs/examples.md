@@ -15,6 +15,7 @@ pnpm dev
 | --- | --- |
 | [Mind map and 3D cloud](#editable-mind-map) | Add and rename topics, move a branch, change cameras |
 | [Data flow](#connect-named-ports) | Connect named inputs and outputs, trace a shared predecessor |
+| [Import and export](#import-and-export) | Edit graph source, open a local file and download the result in another format |
 | [System architecture](#system-architecture) | Group components and distinguish several kinds of links |
 | [State transitions](#review-loop) | Follow a feedback edge and switch the layout direction |
 | [Decision tree](#arrange-a-branch-in-the-request-hierarchy) | Rearrange one branch or the entire hierarchy |
@@ -54,6 +55,24 @@ Click **Crop**, then Shift-click **Tint**. Their menu offers **Clear selection**
 <<< ../examples/ports.ts
 
 <<< ../examples/ports.css
+:::
+
+## Import and export
+
+Double-click **Preview** to rename it. Move a card and choose **Show source** to replace the text with the current draw.io XML. **Import text** restores the edited graph. Try **PlantUML mind map** to see how a format reports omitted details. **Download** saves the current diagram directly.
+
+Drop a file on the example or use **Open file**. For a multi-page document, change **Page** and press **Import text**. A failed import keeps the previous canvas. Processing stays in your browser.
+
+<Example exchange />
+
+[Supported features and custom adapters](./io)
+
+::: details File exchange example, template and styles
+<<< ../examples/exchange.ts
+
+<<< ../examples/exchange.html
+
+<<< ../examples/exchange.css
 :::
 
 ## System architecture

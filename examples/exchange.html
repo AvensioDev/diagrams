@@ -1,0 +1,30 @@
+<div class="exchange-workspace">
+  <div class="exchange-source">
+    <div class="exchange-row">
+      <label for="exchange-text">Source text</label>
+      <button type="button" data-action="sample">Reset example</button>
+    </div>
+    <textarea id="exchange-text" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="exchange-row">
+      <button type="button" data-action="read" class="exchange-primary">Import text</button>
+      <button type="button" data-action="open">Open file…</button>
+      <input id="exchange-file" type="file" hidden>
+      <label>Page <input id="exchange-page" type="number" min="1" value="1" title="Page in a draw.io or GraphML file"></label>
+    </div>
+  </div>
+  <div class="exchange-preview canvas">
+    <div id="exchange-stage"></div>
+    <div class="exchange-row">
+      <span id="exchange-count"></span>
+      <button type="button" data-action="arrange">Arrange</button>
+      <button type="button" data-action="fit">Fit</button>
+    </div>
+  </div>
+</div>
+<div class="exchange-export exchange-row">
+  <label for="exchange-format">Export as</label>
+  <select id="exchange-format"></select>
+  <button type="button" data-action="write">Show source</button>
+  <button type="button" data-action="save" class="exchange-primary">Download</button>
+  <output id="exchange-status" aria-live="polite"></output>
+</div>

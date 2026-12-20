@@ -6,9 +6,10 @@ import { showPorts } from '../../examples/ports'
 import { showLoop } from '../../examples/loop'
 import { showMap } from '../../examples/map'
 import { showNetwork } from '../../examples/network'
+import { showExchange } from '../../examples/exchange'
 
-const props = defineProps<{ workflow?: boolean, ports?: boolean, loop?: boolean, garden?: boolean, network?: boolean }>()
-const hierarchy = !props.workflow && !props.ports && !props.loop && !props.garden && !props.network
+const props = defineProps<{ workflow?: boolean, ports?: boolean, loop?: boolean, garden?: boolean, network?: boolean, exchange?: boolean }>()
+const hierarchy = !props.workflow && !props.ports && !props.loop && !props.garden && !props.network && !props.exchange
 const host = ref<HTMLElement>()
 const output = ref<HTMLOutputElement>()
 const menuButton = ref<HTMLButtonElement>()
@@ -16,6 +17,7 @@ let view: { dispose(): void } | undefined
 onBeforeUnmount(() => view?.dispose())
 onMounted(() => {
   if (props.garden) view = showMap(host.value!)
+  else if (props.exchange) view = showExchange(host.value!)
   else if (props.network) view = showNetwork(host.value!)
   else if (props.ports) view = showPorts(host.value!)
   else if (props.loop) view = showLoop(host.value!)

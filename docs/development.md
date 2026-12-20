@@ -12,11 +12,13 @@ pnpm docs:build
 pnpm pack --pack-destination /tmp
 ```
 
-The build produces ES modules, CommonJS, a browser global named `diagrams`, TypeScript declarations and the default SVG stylesheet embedded in the bundles. The tarball also includes the six runnable examples and their shared selection actions.
+The build produces ES modules, CommonJS, TypeScript declarations and browser globals. Load `dist/diagrams.iife.js` first and `dist/io.iife.js` for the optional `diagramsIO` global. The main bundle embeds the default SVG stylesheet. The tarball includes the runnable examples, their templates and styles.
+
+The package check imports both entry points as ES modules and CommonJS and exercises the browser globals. It writes and reads all six formats through each entry. Run `pnpm exec vitest run test/io*.test.ts` for file fixtures, round trips, adapter errors and filtered view exports.
 
 ## Documentation
 
-Run `pnpm docs:dev` in the package checkout to preview the guide and the interactive examples. Run `pnpm docs:build` to regenerate the typed reference and build the standalone site.
+Run `pnpm docs:dev` in the package checkout to preview the guide and the interactive examples. Run `pnpm docs:build` to regenerate the typed reference and build the standalone site. The TypeDoc entry `scripts/api.ts` groups the optional subpath under `io` and keeps existing class links stable.
 
 The shared documentation portal builds the Diagrams guides from the submodule revision recorded in the Avensio monorepo.
 

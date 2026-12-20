@@ -60,9 +60,17 @@ export function portRoute(a: Anchor, b: Anchor, direction: LayoutDirection) {
   const y = (a.y + b.y) / 2
   const horizontal = direction === 'left' || direction === 'right'
   const sign = direction === 'left' || direction === 'up' ? -1 : 1
-  const dx = horizontal ? sign * Math.max(28, Math.abs(b.x - a.x) / 2) : 0
-  const dy = horizontal ? 0 : sign * Math.max(28, Math.abs(b.y - a.y) / 2)
-  return { d: `M ${a.x} ${a.y} C ${a.x + dx} ${a.y + dy}, ${b.x - dx} ${b.y - dy}, ${b.x} ${b.y}`, x, y }
+  const span = sign * (horizontal ? b.x - a.x : b.y - a.y)
+  // Keep the control points inside a narrow forward gap, even while dragging.
+  const offset = sign * (span > 0 ? span / 2 : Math.max(28, -span / 2))
+  const dx = horizontal ? offset : 0
+  const dy = horizontal ? 0 : offset
+  // Keep the open arrow centred on a straight shaft just before the pin.
+  const lead = sign * Math.min(17, Math.abs(span) / 3)
+  const endX = horizontal ? b.x - lead : b.x
+  const endY = horizontal ? b.y : b.y - lead
+  const d = `M ${a.x} ${a.y} C ${a.x + dx} ${a.y + dy}, ${b.x - dx} ${b.y - dy}, ${endX} ${endY} L ${b.x} ${b.y}`
+  return { d, x, y }
 }
 
 /** Per-view port controls, separate from the node buttons and their drag handles. */

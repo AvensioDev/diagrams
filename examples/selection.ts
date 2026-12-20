@@ -1,19 +1,23 @@
 import { ContextMenu, Diagram, type ContextMenuItem, type LayoutDirection, type Vertex } from '@avensio/diagrams'
+import { selectionActions } from './selectionActions.js'
 
 const directions: [LayoutDirection, string][] = [['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']]
 
 export function showSelection(host: HTMLElement, output: HTMLOutputElement, menuButton: HTMLButtonElement) {
   const menu = new ContextMenu()
-  const diagram = new Diagram(host, {
+  const diagram: Diagram = new Diagram(host, {
     layout: () => ({ width: host.clientWidth < 560 ? 118 : 144 }),
     nodeClass: vertex => vertex.indeg() === 0 ? 'request-root' : '',
     onSelectionChange(vertices) {
+      diagram.clearHighlight()
+      menuButton.textContent = vertices.size > 1 ? 'Selection menu' : 'Layout menu'
       output.value = Array.from(vertices, vertex => vertex.title.replace(/\s+/g, ' ')).join(', ') || 'None'
     },
     contextMenu(target) {
       if (target.kind === 'edge') return []
       return layoutMenu(target.kind === 'vertex' ? target.vertex : undefined)
     },
+    selectionContextMenu: vertices => selectionActions(diagram, vertices),
   })
 
   const { graph } = diagram
@@ -68,7 +72,8 @@ export function showSelection(host: HTMLElement, output: HTMLOutputElement, menu
 
   function openLayoutMenu() {
     const selected = diagram.selectedVertices
-    layoutMenu(selected.size === 1 ? selected.values().next().value : undefined)
+    if (selected.size > 1) menu.setItems(selectionActions(diagram, selected))
+    else layoutMenu(selected.values().next().value)
     const { left, bottom } = menuButton.getBoundingClientRect()
     menu.show(left, bottom + 4, menuButton)
   }

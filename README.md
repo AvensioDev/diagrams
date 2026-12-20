@@ -25,7 +25,18 @@ Create the view after the host mounts and call `diagram.dispose()` on teardown. 
 
 Use `arrangeHierarchy(root, options)` to position a branch in the current view. It follows outgoing edges and uses the rendered card sizes. Choose `right`, `left`, `up` or `down`. After selecting a node, `diagram.arrangeDescendants('down')` arranges its branch. To center sibling rows across all branches, call `diagram.orderHierarchically2()`. Applications can also keep their own coordinates or supply a `layout` callback.
 
-For a directed graph with branches and joins, call `diagram.arrangeDag()`. Each card follows its last predecessor. Edges that skip a layer travel around the intervening cards. Set `keyboardNavigation: true` for arrow-key navigation between cards. Display a status and optional progress fraction with `nodeStatus`. [DAG layouts](./docs/layouts.md#directed-acyclic-graphs)
+## Directed graphs and cycles
+
+Call `diagram.arrangeLayered()` for directed graphs with branches, joins or feedback loops. Try adding a return path to the example above.
+
+```ts
+graph.createEdge(review, start, 'Needs edits')
+diagram.arrangeLayered({ direction: 'right', spacingX: 152 })
+```
+
+Return paths, self-loops and shortcuts travel outside the cards. The graph keeps its original coordinates, edges and directions. For strict cycle detection, `diagram.arrangeDag()` throws a `RangeError` on cyclic input. The pure functions `layoutLayered` and `layoutDag` return coordinates without a DOM. [Layout guide](./docs/layouts.md#layered-layouts) · [Review loop](./examples/loop.ts)
+
+Set `keyboardNavigation: true` for arrow-key navigation between cards. Display a status and optional progress fraction with `nodeStatus`.
 
 ## Connect ports and highlight a path
 
@@ -39,6 +50,10 @@ The [photo comparison example](./examples/ports.ts) shows a shared source, two n
 
 Read the current magnification with `diagram.viewport.zoomFactor` or set it with `diagram.viewport.setZoomFactor(2)` for 200%. Each subdiagram and filtered view zooms independently.
 
-Default styles are embedded. Set CSS variables on the host, use `nodeClass` and `edgeClass` for individual elements, or pass an HTML card renderer. A `VertexEmitter` can choose a renderer by node type. Configure `contextMenu` for actions on nodes, edges or the background. The callbacks receive the original graph objects.
+## Selection and context menus
 
-Run `pnpm install` and `pnpm dev` in the package checkout. In the English playground, connect **Crop · Result** to **Compare · Right**. In the hierarchy, right-click **Review** or select it and press **Layout menu** to turn its branch. The workflow example lets you insert a step using a connection’s context menu or plus button. All three examples ship in the tarball. [Examples and source](./examples/) · [API, styling and subdiagrams](https://docs.avensio.de/packages/diagrams/docs/)
+Shift-click or press Shift+Space to toggle a card in the selection. With two or more cards selected, only `selectionContextMenu(vertices, target)` supplies actions. For single targets, use `contextMenu(target)`. Returning no actions keeps the diagram free of menus. The browser menu stays suppressed inside the diagram, including during right-button panning. [Menu API](./docs/api.md#selection-and-context-menus) · [Example actions](./examples/selectionActions.ts)
+
+Default styles are embedded. Set CSS variables on the host, use `nodeClass` and `edgeClass` for individual elements, or pass an HTML card renderer. A `VertexEmitter` can choose a renderer by node type.
+
+Run `pnpm install` and `pnpm dev` in the package checkout. Connect **Crop · Result** to **Compare · Right**. In the review loop, choose **Select loop** and press **Shift+F10**. In the hierarchy, right-click **Review** to turn its branch. In the workflow, insert a step with the connection’s context menu or plus button. All four examples ship in the tarball. [Examples and source](./examples/) · [API, styling and subdiagrams](https://docs.avensio.de/packages/diagrams/docs/)

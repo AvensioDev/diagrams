@@ -36,6 +36,7 @@ export class ContextMenu {
   }
 
   addGroupItem(label: string, subActions: ContextMenuSubAction[]) {
+    if (!subActions.length) return
     if (subActions.length > 7) {
       throw new Error('Context menu group cannot exceed 7 sub-actions')
     }
@@ -56,6 +57,7 @@ export class ContextMenu {
     this.currentMenu.style.left = '0'
     this.currentMenu.style.zIndex = '1000'
     this.currentMenu.setAttribute('aria-label', 'Context actions')
+    this.currentMenu.addEventListener('contextmenu', event => event.preventDefault())
     this.currentMenu.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -92,6 +94,7 @@ export class ContextMenu {
 
   show(x: number, y: number, opener: Element) {
     this.close()
+    if (!this.currentMenu.querySelector('button')) return
     this.opener = opener
     const container = opener.closest('svg')?.parentElement
     const host = container instanceof HTMLElement ? container : document.body

@@ -1,0 +1,40 @@
+.review-loop {
+  overflow: auto;
+  --av-highlight: #047565;
+}
+.review-loop .av-diagram {
+  width: 100%;
+  min-width: 38rem;
+  max-width: 64rem;
+  margin: 0 auto;
+}
+.review-loop .av-diagram.vertical {
+  width: min(100%, 21rem);
+  min-width: 18rem;
+}
+.review-loop .revision {
+  --av-line: #964111;
+  --av-text: #873709;
+}
+.review-loop .loop-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: .875rem 1.25rem 0;
+  font: 500 15px/1.5 system-ui, sans-serif;
+}
+.loop-controls :is(select, button) {
+  border: 1px solid #809b97;
+  border-radius: 6px;
+  padding: .35rem .7rem;
+  font: inherit;
+  color: #15574e;
+  background: white;
+  cursor: pointer;
+}
+.loop-controls select { appearance: auto; }
+.loop-controls :is(select, button):focus-visible {
+  outline: 3px solid #8743ab;
+  outline-offset: 3px;
+}

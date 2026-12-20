@@ -1,4 +1,47 @@
-# Hierarchical layouts
+# Graph layouts
+
+| What you want to arrange | Diagram method | Pure function |
+| --- | --- | --- |
+| Directed graph with branches, joins or feedback loops | `arrangeLayered()` | `layoutLayered()` |
+| Directed graph that must be acyclic | `arrangeDag()` | `layoutDag()` |
+| Tree or an individual branch | `arrangeHierarchy(root)` | `layoutHierarchy()` |
+
+## Layered layouts
+
+Call `diagram.arrangeLayered({ direction: 'right', spacingX: 88, spacingY: 44 })` to arrange all visible vertices, including isolated cards. Direction can be `right` (the default), `left`, `up` or `down`. Inputs face the preceding layer and outputs face the next. The result is a map from the original vertices to their positions in this view.
+
+The layout follows edges from `from` to `to`. A depth-first traversal visits natural roots first, then any remaining components in vertex order. It sets aside connections to active ancestors and self-loops when assigning layers. Each card follows its last remaining predecessor. The graph keeps all edges and their original directions. Applications can decide which new connections to accept through [port validation](./api#ports-and-connection-requests).
+
+Repeated links between a pair count once for placement. A layer accounts for the widest or tallest rendered card. Cards are ordered across the layer by the average center of their predecessors. Only connections with both endpoints in the view affect placement. Keep vertex and outgoing edge order stable for repeatable results.
+
+Return paths, self-loops and connections that skip a layer travel around the cards, with their labels and actions on the outside tracks. Leave at least 32 units between layers for the default pins and arrowheads, and more for long labels or action buttons. A custom `routeEdge` takes priority. Try the [review loop](./examples#review-loop) or the [two-input comparison](./examples#connect-named-ports).
+
+Call the layout method again after changing the topology or resizing cards. Ordinary redraws and highlights keep the current positions. Call `diagram.resetLayout()` to restore the graph coordinates and `layout` callback. Use `diagram.fitToContent()` to include the outside tracks after a manual zoom.
+
+For applications that manage their own coordinates, `layoutLayered` takes an iterable of nodes, a successor callback and a bounds callback. It returns positions without touching the DOM or mutating the input.
+
+```ts
+import { layoutLayered, type LayeredLayoutOptions } from '@avensio/diagrams'
+
+const links = new Map<string, string[]>([
+  ['Draft', ['Review']],
+  ['Review', ['Publish', 'Draft']],
+  ['Publish', []],
+])
+const options: LayeredLayoutOptions = { direction: 'down', spacingY: 72 }
+const layerPositions = layoutLayered(
+  links.keys(),
+  node => links.get(node) ?? [],
+  () => ({ x: 0, y: 0, width: 156, height: 84 }),
+  options,
+)
+```
+
+## Directed acyclic graphs
+
+`diagram.arrangeDag(options)` and `layoutDag(nodes, childrenOf, boundsOf, options)` share the layered placement algorithm. For acyclic input, both modes give identical positions. The strict methods throw a `RangeError` on a visible cycle, including a self-loop, before replacing the current layout.
+
+## Hierarchical layouts
 
 Call `arrangeHierarchy` on any diagram or filtered view to arrange the visible descendants of a vertex. The root anchors the branch at its current position. The default balanced layout grows to the right and reserves space for the actual card sizes in each subtree.
 
@@ -34,13 +77,3 @@ Commands that arrange all branches start with visible vertices that have no inco
 Editors that subclass `Diagram` can override `hierarchySource()` to supply domain roots, children, siblings, selection and card measurements. Override `applyLayoutPositions()` to persist the result.
 
 For a domain-specific hierarchy or persisted coordinates, import `layoutHierarchy` from `@avensio/diagrams`. Pass the root, a function returning its ordered children, a function returning each node's bounds and the same layout options. The function works on your original nodes and returns their positions without touching the DOM.
-
-## Directed acyclic graphs
-
-`diagram.arrangeDag({ direction: 'right', spacingX: 88, spacingY: 44 })` arranges every visible vertex, including isolated cards. Each card appears one layer beyond its last predecessor. A layer accounts for the widest or tallest rendered card. The cross-axis order follows the average center of a card’s predecessors, with insertion order breaking ties.
-
-For a filtered view, only edges whose endpoints are both visible affect the result. Repeated links between the same pair count once. The layout reads edges from `from` to `to` and throws a `RangeError` on cycles before changing any positions. It leaves the graph’s coordinates and incident edges intact. Call `resetLayout()` to restore the previous coordinate source.
-
-In this layout, inputs face the preceding layer and outputs face the next. A connection that skips at least one layer follows an outside lane and keeps its label there. A custom `routeEdge` overrides this path. Call `arrangeDag` again to recompute the layers after changing the topology or card sizes. Ordinary edits and highlights keep the current positions. Try the [two-input comparison](./examples#connect-named-ports).
-
-The DOM-independent `layoutDag(nodes, childrenOf, boundsOf, options)` takes an iterable of nodes, a callback returning each node’s successors and a callback returning its measured bounds. It returns a map from node to point. Choose `left`, `right`, `up` or `down`. Keep the returned coordinates in separate view state if the application needs to persist them.

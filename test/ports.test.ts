@@ -246,3 +246,37 @@ it('uses view-local DAG positions and directional keyboard navigation', () => {
   expect(diagram.getNode(c.uuid)!.box.x).toBe(positions.get(c)!.x)
   diagram.dispose()
 })
+
+it('leaves the decision to connect a cycle to the application, independently of the layout', () => {
+  let allowed = false
+  const graph = new Graph()
+  const a = graph.createVertex('Draft'), b = graph.createVertex('Review')
+  graph.addVertex(a)
+  graph.addVertex(b)
+  graph.createEdge(a, b, 'Submit')
+  const diagram = new Diagram(document.body, graph, {
+    ports: (): DiagramPort[] => [{ direction: 'input', id: 'in' }, { direction: 'output', id: 'out' }],
+    edgePorts: () => ({ from: 'out', to: 'in' }),
+    validateConnection: () => allowed || 'Read only',
+    onConnect({ from, to }) {
+      graph.createEdge(from.vertex, to.vertex, 'Revise')
+      diagram.arrangeLayered()
+    },
+  })
+  diagram.arrangeLayered()
+  const source = diagram.getPort(b.uuid, 'output', 'out')!
+  const target = diagram.getPort(a.uuid, 'input', 'in')!
+  click(source)
+  expect(target.getAttribute('aria-description')).toBe('Read only')
+  click(target)
+  expect(graph.edges.size).toBe(1)
+  allowed = true
+  keyboard(source, 'Enter')
+  expect(target.dataset.connectionTarget).toBe('valid')
+  keyboard(target, ' ')
+  expect(graph.edges.size).toBe(2)
+  const back = b.getEdgeTo(a)!
+  expect(diagram.getEdgePath(back.uuid!)!.getAttribute('d')!.endsWith(' L 0 0')).toBe(true)
+  expect(() => diagram.arrangeDag()).toThrow(RangeError)
+  diagram.dispose()
+})

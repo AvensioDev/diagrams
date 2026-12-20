@@ -18,7 +18,7 @@ export default defineConfig({
         text: 'Guides',
         items: [
           { text: 'Subdiagrams & Views', link: '/views' },
-          { text: 'Hierarchical Layouts', link: '/layouts' },
+          { text: 'Graph Layouts', link: '/layouts' },
           { text: 'Examples', link: '/examples' },
         ],
       },

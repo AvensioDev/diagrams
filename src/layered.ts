@@ -1,10 +1,23 @@
 import type { HierarchyBounds, LayoutDirection, LayoutOptions } from './layout.js'
 import type { DiagramPoint } from './point.js'
-import { sideAnchor, textWidth, type Anchor, type NodeBox } from './svg.js'
 
 export interface DagLayoutOptions extends LayoutOptions {
   /** Direction of travel from outputs to inputs. Defaults to right. */
   direction?: LayoutDirection
+}
+
+/** Both layered layouts accept the same directions and spacing. */
+export type LayeredLayoutOptions = DagLayoutOptions
+
+/**
+ * Arrange directed graphs, including cycles. Back edges and self-loops are
+ * excluded only from the rank calculation. The supplied graph is never edited.
+ */
+export function layoutLayered<T>(
+  nodes: Iterable<T>, childrenOf: (node: T) => Iterable<T>, boundsOf: (node: T) => HierarchyBounds,
+  options: LayeredLayoutOptions = {},
+): Map<T, DiagramPoint> {
+  return planLayers(nodes, childrenOf, boundsOf, options, 'layered').positions
 }
 
 /**
@@ -16,7 +29,7 @@ export function layoutDag<T>(
   nodes: Iterable<T>, childrenOf: (node: T) => Iterable<T>, boundsOf: (node: T) => HierarchyBounds,
   options: DagLayoutOptions = {},
 ): Map<T, DiagramPoint> {
-  return planDag(nodes, childrenOf, boundsOf, options).positions
+  return planLayers(nodes, childrenOf, boundsOf, options, 'dag').positions
 }
 
 interface Layer {
@@ -25,17 +38,60 @@ interface Layer {
   end: number
 }
 
-/** Geometry for routing long edges outside the intermediate layers. */
-export interface DagRouting<T> {
+/** Geometry for routing shortcuts and returns between layers. */
+export interface LayerGeometry<T> {
   direction: LayoutDirection
   layers: Map<T, Layer>
   halfExtent: number
   gap: number
 }
 
-export function planDag<T>(
+interface Card<T> {
+  box: HierarchyBounds
+  children: Set<T>
+  awaiting: number
+  parents: number
+  parentCenter: number
+}
+
+/**
+ * Start at real inputs before choosing an entry into a rootless component.
+ * Only an edge to an active ancestor closes a cycle. Edges to completed
+ * branches are still needed to rank joins and shortcuts.
+ */
+function omitBackEdges<T>(cards: Map<T, Card<T>>) {
+  const visited = new Set<T>()
+  const active = new Set<T>()
+  const stack: { node: T, children: Iterator<T> }[] = []
+  function enter(node: T) {
+    visited.add(node)
+    active.add(node)
+    stack.push({ node, children: cards.get(node)!.children.values() })
+  }
+  function visit(root: T) {
+    if (visited.has(root)) return
+    enter(root)
+    while (stack.length) {
+      const current = stack[stack.length - 1]
+      const child = current.children.next()
+      if (child.done) {
+        active.delete(current.node)
+        stack.pop()
+      } else if (active.has(child.value)) {
+        cards.get(current.node)!.children.delete(child.value)
+        cards.get(child.value)!.parents--
+      } else if (!visited.has(child.value)) {
+        enter(child.value)
+      }
+    }
+  }
+  for (const [node, card] of cards) if (!card.parents) visit(node)
+  for (const node of cards.keys()) visit(node)
+}
+
+export function planLayers<T>(
   nodes: Iterable<T>, childrenOf: (node: T) => Iterable<T>, boundsOf: (node: T) => HierarchyBounds,
-  options: DagLayoutOptions,
+  options: LayeredLayoutOptions, mode: 'dag' | 'layered',
 ) {
   const { direction = 'right', spacingX = 88, spacingY = 44 } = options
   const horizontal = direction === 'left' || direction === 'right'
@@ -43,7 +99,7 @@ export function planDag<T>(
   const mainSize = horizontal ? 'width' : 'height'
   const crossSize = horizontal ? 'height' : 'width'
   const crossGap = horizontal ? spacingY : spacingX
-  const cards = new Map(Array.from(nodes, node => [node, {
+  const cards = new Map<T, Card<T>>(Array.from(nodes, node => [node, {
     box: boundsOf(node), children: new Set<T>(), awaiting: 0, parentCenter: 0, parents: 0,
   }]))
   for (const [node, card] of cards) {
@@ -51,13 +107,15 @@ export function planDag<T>(
       const target = cards.get(child)
       if (!target || card.children.has(child)) continue
       card.children.add(child)
-      target.awaiting++
       target.parents++
     }
   }
 
+  if (mode === 'layered') omitBackEdges(cards)
+  for (const card of cards.values()) card.awaiting = card.parents
+
   const positions = new Map<T, DiagramPoint>()
-  const routing: DagRouting<T> = {
+  const routing: LayerGeometry<T> = {
     direction, layers: new Map(), halfExtent: 0, gap: horizontal ? spacingX : spacingY,
   }
   let layer = [...cards.keys()].filter(node => !cards.get(node)!.awaiting)
@@ -95,37 +153,4 @@ export function planDag<T>(
   }
   if (positions.size !== cards.size) throw new RangeError('DAG layout requires an acyclic graph')
   return { positions, routing }
-}
-
-/** Leave and re-enter in the layer gaps so a shortcut never runs behind an intervening card. */
-export function skipRoute<T>(
-  routing: DagRouting<T>, from: { vertex: T, box: NodeBox }, to: { vertex: T, box: NodeBox },
-  label: string, ports?: { from: Anchor, to: Anchor },
-) {
-  const { direction, layers, gap, halfExtent } = routing
-  const first = layers.get(from.vertex)
-  const last = layers.get(to.vertex)
-  if (!first || !last || last.index <= first.index + 1) return
-
-  const a = ports?.from ?? sideAnchor(from.box, direction, 'output')
-  const b = ports?.to ?? sideAnchor(to.box, direction, 'input')
-  const horizontal = direction === 'right' || direction === 'left'
-  const sign = direction === 'left' || direction === 'up' ? -1 : 1
-  const cross = horizontal ? 'y' : 'x'
-  const clearance = horizontal ? 36 : Math.max(36, textWidth(label) / 2 + 16)
-  const lane = (a[cross] + b[cross] < 0 ? -1 : 1) * (halfExtent + clearance)
-  const point = (main: number, offset: number) => horizontal
-    ? `${sign * main} ${offset}` : `${offset} ${sign * main}`
-  const exit = first.end + gap / 2
-  const entry = last.start - gap / 2
-  const center = sign * (exit + entry) / 2
-  const d = [
-    `M ${a.x} ${a.y}`,
-    // Narrower cards can end before their neighbors in the same layer.
-    `L ${point(first.end, a[cross])}`,
-    `C ${point(exit, a[cross])}, ${point(exit, lane)}, ${point(first.end + gap, lane)}`,
-    `L ${point(last.start - gap, lane)}`,
-    `C ${point(entry, lane)}, ${point(entry, b[cross])}, ${b.x} ${b.y}`,
-  ].join(' ')
-  return { d, x: horizontal ? center : lane, y: horizontal ? lane : center }
 }

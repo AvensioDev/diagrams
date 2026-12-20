@@ -2,7 +2,8 @@ import { Graph, type Vertex, type Edge, AGraph, type GraphProperties, type Graph
 import { connection, setAttributes, svg, textWidth, titleLines, type NodeBox } from './svg.js'
 import { layoutHierarchy, type HierarchyLayoutOptions, type HierarchySource, type LayoutDirection } from './layout.js'
 import type { DiagramPoint } from './point.js'
-import { planDag, skipRoute, type DagLayoutOptions, type DagRouting } from './dag.js'
+import { planLayers, type DagLayoutOptions, type LayeredLayoutOptions } from './layered.js'
+import { LayerRoutes } from './layerRouting.js'
 import { PortLayer, portRoute, type DiagramPort, type PortOptions } from './ports.js'
 import { drawStatus, type NodeStatus } from './status.js'
 import stylesheet from './style.css?inline'
@@ -12,7 +13,7 @@ export type { IEdge, IVertex, NodeRenderer, EmitterContext } from '@avensio/grap
 export type { NodeBox } from './svg.js'
 
 export * from './layout.js'
-export { layoutDag, type DagLayoutOptions } from './dag.js'
+export { layoutDag, layoutLayered, type DagLayoutOptions, type LayeredLayoutOptions } from './layered.js'
 export type { DiagramPort, EdgePorts, PortConnection, PortEndpoint, PortOptions } from './ports.js'
 export type { NodeStatus } from './status.js'
 export * from './camera.js'
@@ -26,11 +27,13 @@ export * from './point.js'
 export * from './pan.js'
 export { normalizeRect, rectFromBox, rectsIntersect, screenToWorld as screenToWorldFromSvg, worldToScreen as worldToScreenFromSvg, screenToWorldFromViewBox, worldToScreenFromViewBox, type Rect } from './geometry.js'
 import { ContextMenu, type ContextMenuItem } from './ContextMenu.js'
+import { bindMenuEvents } from './menuEvents.js'
 import { downloadSVG, downloadPNG } from './export.js'
 import { rectFromBox, rectsIntersect, type Rect } from './geometry.js'
 import { DiagramViewport, type ViewportOptions } from './viewport.js'
 
 export type MenuTarget<V, E> = { kind: 'vertex', vertex: V } | { kind: 'edge', edge: E } | { kind: 'background' }
+export type MenuResult = ContextMenu | readonly ContextMenuItem[] | undefined
 
 export interface DiagramGraphTypes<Data, V extends IVertex<Data>, E extends IEdge<Data>> {
   properties?: GraphProperties<Data>
@@ -53,7 +56,10 @@ export interface DiagramOptions<V extends IVertex<unknown>, E extends IEdge<unkn
   edgeLabel?: (edge: E) => string
   directed?: (edge: E) => boolean
   edgeAction?: { label: string, run: (edge: E) => void }
-  contextMenu?: (target: MenuTarget<V, E>) => ContextMenu | readonly ContextMenuItem[] | undefined
+  /** Actions for a single target. An empty result leaves the canvas menu-free. */
+  contextMenu?: (target: MenuTarget<V, E>) => MenuResult
+  /** The sole source of actions while multiple vertices are selected in this view. */
+  selectionContextMenu?: (vertices: ReadonlySet<V>, target: MenuTarget<V, E>) => MenuResult
   filter?: (vertex: V) => boolean
   autoFit?: boolean
 }
@@ -99,14 +105,14 @@ function applyClasses(group: SVGGElement, previous: string | undefined, next: st
   for (const token of (next ?? '').split(/\s+/).filter(Boolean)) group.classList.add(token)
 }
 
-function activate(group: SVGGElement, run: () => void) {
+function activate(group: SVGGElement, run: (event: MouseEvent | KeyboardEvent) => void) {
   setAttributes(group, { role: 'button', tabindex: 0 })
   group.addEventListener('click', run)
   group.addEventListener('keydown', event => {
     if (event.target !== group || (event.key !== 'Enter' && event.key !== ' ')) return
     event.preventDefault()
     event.stopPropagation()
-    run()
+    if (!event.repeat) run(event)
   })
 }
 
@@ -120,7 +126,15 @@ type NodeView<V> = DiagramNode & {
   card?: SVGForeignObjectElement
   highlight?: SVGRectElement
 }
-type EdgeView<E> = { edge: E, className?: string, group: SVGGElement, path: SVGPathElement, label: SVGTextElement, action?: SVGGElement }
+type EdgeView<E> = {
+  edge: E
+  className?: string
+  group: SVGGElement
+  path: SVGPathElement
+  label: SVGTextElement
+  action?: SVGGElement
+  routeBounds?: NodeBox
+}
 
 function cardSize(size: CardSize, direction?: LayoutDirection) {
   const { width, height, portSpan } = size
@@ -173,7 +187,7 @@ export class Diagram<
   private readonly defs = svg('defs')
   private readonly ownsSvg: boolean
   private readonly ports?: PortLayer<V, E>
-  private dag?: DagRouting<V>
+  private routes?: LayerRoutes<V>
 
   constructor(host: HTMLElement | SVGSVGElement, ...options: Vertex<Data> extends V ? Edge<Data> extends E ? [options?: DiagramOptions<V, E>] : never : never)
   constructor(host: HTMLElement | SVGSVGElement, graph: AGraph<Data, V, E, GraphEvents<Data>> | DiagramGraphTypes<Data, V, E>, options?: DiagramOptions<V, E>)
@@ -195,16 +209,16 @@ export class Diagram<
     this.svg.classList.add('av-diagram')
     this.style.textContent = stylesheet
     const marker = svg('marker', {
-      id: this.markerId, viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 12, markerHeight: 12,
+      id: this.markerId, viewBox: '0 0 16 16', refX: 14, refY: 8, markerWidth: 16, markerHeight: 16,
       markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse',
     })
-    marker.append(svg('path', { class: 'av-arrow', d: 'M0 0 L10 5 L0 10 Z' }))
+    marker.append(svg('path', { class: 'av-arrow', d: 'M 4 3.5 Q 7 6.5 12 8 Q 7 9.5 4 12.5' }))
     this.defs.append(this.style, marker)
     this.svg.append(this.defs, this.edgesGroup, this.nodesGroup)
     if (this.options.ports) {
       // The path ends at the pin's center. Keep its arrowhead outside the pin.
       const portMarker = marker.cloneNode(true) as SVGMarkerElement
-      setAttributes(portMarker, { id: this.markerId + '-port', refX: 16 })
+      setAttributes(portMarker, { id: this.markerId + '-port', refX: 21 })
       this.defs.append(portMarker)
       this.ports = new PortLayer(this.svg, this.viewport, this.options, this.lifecycle.signal)
     }
@@ -212,17 +226,9 @@ export class Diagram<
       this.nodesGroup.addEventListener('keydown', event => this.navigate(event), { signal: this.lifecycle.signal })
     }
     if (host !== this.svg) host.append(this.svg)
-    if (this.options.contextMenu) {
-      this.svg.setAttribute('tabindex', '0')
-      this.svg.addEventListener('contextmenu', event => {
-        if (this.openMenu(event.target, event.clientX, event.clientY)) event.preventDefault()
-      }, { signal: this.lifecycle.signal })
-      this.svg.addEventListener('keydown', event => {
-        if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return
-        const rect = (event.target as Element).getBoundingClientRect()
-        if (this.openMenu(event.target, rect.left, rect.bottom)) event.preventDefault()
-      }, { signal: this.lifecycle.signal })
-    }
+    const hasMenu = this.options.contextMenu || this.options.selectionContextMenu
+    if (hasMenu) this.svg.setAttribute('tabindex', '0')
+    bindMenuEvents(this.svg, this.lifecycle.signal, hasMenu ? this.openMenu.bind(this) : undefined)
     const events = ['vertex:added', 'vertex:updated', 'vertex:removed', 'edge:added', 'edge:updated', 'edge:removed'] as const
     const queueDraw = () => {
       if (this.redrawPending) return
@@ -237,26 +243,31 @@ export class Diagram<
     this.draw()
   }
 
-  private openMenu(element: EventTarget | null, x: number, y: number) {
-    if (!(element instanceof Element) || !this.options.contextMenu) return false
+  private openMenu(element: Element, x: number, y: number) {
+    if (!this.svg.contains(element)) return
     const node = element.closest('[data-vertex]')
     const edge = element.closest('[data-edge]')
     const vertex = this.nodes.get(node?.getAttribute('data-vertex') ?? '')?.vertex
     const relation = this.edgeViews.get(edge?.getAttribute('data-edge') ?? '')?.edge
-    if (vertex) this.select(vertex)
     const target: MenuTarget<V, E> = vertex ? { kind: 'vertex', vertex } : relation ? { kind: 'edge', edge: relation } : { kind: 'background' }
     this.activeMenu?.close()
-    const result = this.options.contextMenu(target)
-    if (!result) return false
+    let result: MenuResult
+    if (this.selection.size > 1) {
+      result = this.options.selectionContextMenu?.(this.selectedVertices, target)
+    } else {
+      if (!this.options.contextMenu) return
+      if (vertex && !this.selection.has(vertex)) this.select(vertex)
+      result = this.options.contextMenu(target)
+    }
+    if (!result) return
     if (result instanceof ContextMenu) this.activeMenu = result
     else {
-      if (!result.length) return false
+      if (!result.length) return
       this.menuShell ??= new ContextMenu()
       this.menuShell.setItems(result)
       this.activeMenu = this.menuShell
     }
     this.activeMenu.show(x, y, node ?? edge ?? this.svg)
-    return true
   }
 
   private navigate(event: KeyboardEvent) {
@@ -354,19 +365,28 @@ export class Diagram<
   /** Editors can supply their domain's branch membership, order and measurements. */
   protected hierarchySource(): HierarchySource<V | BranchNode> { return this.graphHierarchy() }
 
+  /** Arrange a directed graph, keeping cycles and self-loops in outside lanes. */
+  arrangeLayered(options: LayeredLayoutOptions = {}): Map<V, DiagramPoint> {
+    return this.arrangeLayers(options, 'layered')
+  }
+
   /**
    * Place visible vertices after their predecessors and route shortcuts outside the layers.
    * Throws a RangeError for cycles before replacing this view's layout.
    */
   arrangeDag(options: DagLayoutOptions = {}): Map<V, DiagramPoint> {
+    return this.arrangeLayers(options, 'dag')
+  }
+
+  private arrangeLayers(options: LayeredLayoutOptions, mode: 'dag' | 'layered') {
     const source = this.graphHierarchy()
     const vertices = Array.from(this.nodes.values(), view => view.vertex)
     const bounds = (vertex: V) => {
       const { size } = this.nodes.get(vertex.uuid!)!
       return { ...source.bounds(vertex), ...cardSize(size, options.direction) }
     }
-    const { positions, routing } = planDag(vertices, source.children, bounds, options)
-    this.dag = routing
+    const { positions, routing } = planLayers(vertices, source.children, bounds, options, mode)
+    this.routes = new LayerRoutes(routing)
     this.applyLayoutPositions(positions)
     return positions
   }
@@ -376,7 +396,7 @@ export class Diagram<
     const source = this.graphHierarchy()
     if (this.nodes.get(root.uuid!)?.vertex !== root) return new Map()
     const positions = layoutHierarchy(root, source.children, source.bounds, options)
-    if (positions.size) this.dag = undefined
+    if (positions.size) this.routes = undefined
     this.applyLayoutPositions(positions)
     return positions
   }
@@ -403,7 +423,7 @@ export class Diagram<
       }
     }
     if (positions.size) {
-      this.dag = undefined
+      this.routes = undefined
       this.applyLayoutPositions(positions)
     }
   }
@@ -452,7 +472,7 @@ export class Diagram<
 
   /** Resume using the layout callback and graph coordinates in this view. */
   resetLayout() {
-    this.dag = undefined
+    this.routes = undefined
     for (const view of this.nodes.values()) view.position = undefined
     this.draw()
   }
@@ -482,7 +502,7 @@ export class Diagram<
     this.activeMenu?.close()
     this.viewport.dispose()
     this.lifecycle.abort()
-    this.dag = undefined
+    this.routes = undefined
     this.selection.clear()
     this.highlightedVertices.clear()
     this.highlightedEdges.clear()
@@ -518,6 +538,7 @@ export class Diagram<
 
   selectMany(vertices: Iterable<V>) {
     const next = new Set(Array.from(vertices).filter(vertex => this.nodes.get(vertex.uuid!)?.vertex === vertex))
+    this.activeMenu?.close()
     for (const vertex of this.selection) this.nodes.get(vertex.uuid!)?.group.setAttribute('aria-pressed', 'false')
     this.selection.clear()
     for (const vertex of next) {
@@ -539,7 +560,7 @@ export class Diagram<
 
   private draw() {
     this.redrawPending = false
-    if (this.ports) this.ports.direction = this.dag?.direction ?? 'right'
+    if (this.ports) this.ports.direction = this.routes?.geometry.direction ?? 'right'
     let selectionChanged = false
     const liveNodes = new Set<string>()
     let nextY = 0
@@ -562,10 +583,16 @@ export class Diagram<
           size: { width: 0, height: 0, portSpan: 0 },
         }
         this.nodes.set(id, view)
-        activate(group, () => this.select(this.nodes.get(id)!.vertex))
+        activate(group, event => {
+          const current = this.nodes.get(id)!.vertex
+          if (!event.shiftKey) return this.select(current)
+          const next = new Set(this.selection)
+          if (!next.delete(current)) next.add(current)
+          this.selectMany(next)
+        })
       }
       if (view.vertex !== vertex) {
-        this.dag?.layers.delete(view.vertex)
+        this.routes?.geometry.layers.delete(view.vertex)
         this.ports?.forget(view.vertex)
         view.position = undefined
         if (this.selection.delete(view.vertex)) {
@@ -580,13 +607,17 @@ export class Diagram<
     for (const [id, view] of this.nodes) {
       if (liveNodes.has(id)) continue
       view.group.remove()
-      this.dag?.layers.delete(view.vertex)
+      this.routes?.geometry.layers.delete(view.vertex)
       this.ports?.forget(view.vertex)
       this.nodes.delete(id)
       if (this.selection.delete(view.vertex)) selectionChanged = true
     }
-    if (selectionChanged) this.options.onSelectionChange?.(this.selectedVertices)
+    if (selectionChanged) {
+      this.activeMenu?.close()
+      this.options.onSelectionChange?.(this.selectedVertices)
+    }
     const liveEdges = new Set<string>()
+    this.routes?.reset()
     for (const edge of this.graph.edges) {
       if (!edge.uuid) throw new Error('Diagram edges require a uuid')
       if (!this.nodes.has(edge.from.uuid!) || !this.nodes.has(edge.to.uuid!)) continue
@@ -595,7 +626,7 @@ export class Diagram<
       if (!view) {
         const group = svg('g', { 'data-edge': edge.uuid })
         group.toggleAttribute('data-highlighted', this.highlightedEdges.has(edge.uuid))
-        if (this.options.contextMenu) group.setAttribute('tabindex', '0')
+        if (this.options.contextMenu || this.options.selectionContextMenu) group.setAttribute('tabindex', '0')
         const path = svg('path', { class: 'av-link' })
         const label = svg('text', { class: 'av-label' })
         group.append(path, label)
@@ -662,7 +693,7 @@ export class Diagram<
       height: Math.max(layout?.height ?? 60, (card ? 0 : lines.length * 22 + 20) + footerHeight),
       portSpan: ports.length ? 24 * (Math.max(inputs, ports.length - inputs) + 1) : 0,
     }
-    const { width, height } = cardSize(view.size, this.dag?.direction)
+    const { width, height } = cardSize(view.size, this.routes?.geometry.direction)
     const x = view.position?.x ?? layout?.x ?? vertex.point?.x ?? 0
     const baseY = layout?.y ?? vertex.point?.y ?? nextY
     const y = view.position?.y ?? baseY
@@ -706,9 +737,10 @@ export class Diagram<
     label.textContent = this.options.edgeLabel?.(edge) ?? edge.title ?? ''
     const custom = this.options.routeEdge?.(edge, from.box, to.box)
     const ports = custom ? undefined : this.ports?.edgeAnchors(edge, from.vertex, to.vertex)
-    const { d, x, y } = custom
-      ?? (this.dag && skipRoute(this.dag, from, to, label.textContent, ports))
-      ?? (ports ? portRoute(ports.from, ports.to, this.dag?.direction ?? 'right') : connection(from.box, to.box))
+    const outside = custom ? undefined : this.routes?.route(edge.uuid!, from, to, label.textContent, !!action, ports)
+    view.routeBounds = outside?.bounds
+    const { d, x, y } = custom ?? outside
+      ?? (ports ? portRoute(ports.from, ports.to, this.routes?.geometry.direction ?? 'right') : connection(from.box, to.box))
     path.setAttribute('d', d)
     const marker = ports ? this.markerId + '-port' : this.markerId
     if (this.options.directed?.(edge) ?? edge.isDirected()) path.setAttribute('marker-end', `url(#${marker})`)
@@ -724,13 +756,15 @@ export class Diagram<
 
   fitToContent(padding = 24) {
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
-    for (const { box } of this.nodes.values()) {
+    const include = (box: NodeBox) => {
       left = Math.min(left, box.x)
       top = Math.min(top, box.y)
       right = Math.max(right, box.x + box.width)
       bottom = Math.max(bottom, box.y + box.height)
     }
-    for (const { label } of this.edgeViews.values()) {
+    for (const { box } of this.nodes.values()) include(box)
+    for (const { label, routeBounds } of this.edgeViews.values()) {
+      if (routeBounds) include(routeBounds)
       const x = Number(label.getAttribute('x')), y = Number(label.getAttribute('y'))
       const half = Math.max(18, textWidth(label.textContent ?? '') / 2)
       left = Math.min(left, x - half)

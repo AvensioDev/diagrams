@@ -30,8 +30,12 @@
 }
 
 .av-diagram .av-arrow {
-  fill: var(--av-line, #465e70);
-  fill: context-stroke;
+  fill: none;
+  stroke: var(--av-line, #465e70);
+  stroke: context-stroke;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 
 .av-diagram .av-node > .av-highlight {

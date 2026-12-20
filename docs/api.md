@@ -15,10 +15,23 @@ Pass an HTML container or an SVG element to `new Diagram(host, options)`. Add ve
 | `edgeLabel(edge)`, `directed(edge)` | Override the graph edge title or arrow visibility. |
 | `edgeAction` | Give the connection button an accessible `label` and a `run(edge)` callback. The application owns the edit. |
 | `onSelectionChange(vertices)` | Observe a set of selected vertices, including rectangle selection and clearing. Use `selectMany(vertices)` and `selectedVertices` for application-controlled multi-selection. |
-| `contextMenu(target)` | Return action/group items for a vertex, edge or background, or a configured `ContextMenu` instance. An empty list leaves the browser menu available. Action labels are plain text. Supply trusted SVG icon markup for grouped buttons. Open with right-click, the Menu key or Shift+F10. Escape closes and restores focus. |
+| `contextMenu(target)` | Return actions for a vertex, edge or the background when at most one card is selected. |
+| `selectionContextMenu(vertices, target)` | Return actions that apply to the current multiple selection. The first argument is a `ReadonlySet<V>` snapshot. |
 | `nodeClass(vertex)`, `edgeClass(edge)` | Supply CSS classes for a vertex or edge group. A node's graph type is also available on `[data-node-type]`. |
 | `routeEdge(edge, from, to)` | Return an SVG path `d` and the connection label/action anchor `x, y`, using the actual card bounds. |
 | `autoFit` | Defaults to true. Use false on an SVG with an application-controlled viewBox, e.g. for pan and zoom. |
+
+## Selection and context menus
+
+Click a card or press Enter or Space to select it. Hold Shift during any of these actions to add or remove a card. You can also drag a selection rectangle with the viewport enabled or call `diagram.selectMany(vertices)`. Observe the full selection with `onSelectionChange`.
+
+Open the menu with a right-click, the Menu key or Shift+F10. Escape closes it and restores focus. With multiple selected cards, opening a menu keeps that selection intact, including on an edge or the background. Only `selectionContextMenu` runs. Filter its items against the selected graph objects, as in the [review loop](./examples#review-loop). A regular click returns to a single selection.
+
+Both callbacks receive a `MenuTarget<V, E>` with kind `vertex`, `edge` or `background`. A `MenuResult` can be a list of actions and groups, a configured `ContextMenu` or `undefined`. Action labels are plain text. Supply trusted SVG markup for group icons. An omitted callback, an empty menu or an empty list shows nothing. The diagram suppresses the browser menu within its SVG. Right-dragging pans with the viewport enabled and opens no menu.
+
+## Arrange a directed graph
+
+Call `diagram.arrangeLayered(options)` to position the visible graph, including cycles. Call `diagram.arrangeDag(options)` for the strict variant. Both return a map from the original vertices to their positions. Pass a `LayeredLayoutOptions` or `DagLayoutOptions` object with optional `direction`, `spacingX` and `spacingY`. The [layout guide](./layouts#layered-layouts) covers routing, cycle handling and the DOM-independent functions.
 
 ## Ports and connection requests
 

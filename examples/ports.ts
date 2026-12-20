@@ -1,4 +1,5 @@
 import { Diagram, type DiagramPort, type Edge, type EdgePorts, type IEdge, type IVertex, type Vertex } from '@avensio/diagrams'
+import { selectionActions } from './selectionActions.js'
 import './ports.css'
 
 type Card = Vertex<DiagramPort[]>
@@ -26,7 +27,7 @@ export function showPorts(host: HTMLElement) {
   const vertical = host.clientWidth < 680
   const endpoints = new Map<Edge<DiagramPort[]>, EdgePorts>()
   let traced: Card | undefined
-  const diagram = new Diagram<DiagramPort[]>(host, {
+  const diagram: Diagram<DiagramPort[]> = new Diagram<DiagramPort[]>(host, {
     keyboardNavigation: true,
     layout: () => vertical ? { width: 160, height: 96 } : { width: 168, height: 118 },
     renderNode: vertex => renderCard(vertex, vertical),
@@ -48,7 +49,10 @@ export function showPorts(host: HTMLElement) {
       if (traced) trace(traced)
     },
     onSelect(vertex) { trace(vertex === traced ? undefined : vertex) },
-    onSelectionChange(selection) { if (selection.size !== 1) trace(undefined) },
+    onSelectionChange(selection) {
+      if (selection.size !== 1 || !traced || !selection.has(traced)) trace(undefined)
+    },
+    selectionContextMenu: vertices => selectionActions(diagram, vertices),
   })
   const { graph } = diagram
 
@@ -95,7 +99,7 @@ export function showPorts(host: HTMLElement) {
   connect(photo, 'file', save, 'file', vertical ? 'File' : 'Keep original')
 
   diagram.svg.classList.toggle('vertical', vertical)
-  diagram.arrangeDag(vertical ? { direction: 'down', spacingX: 24, spacingY: 56 } : { spacingX: 76, spacingY: 40 })
+  diagram.arrangeLayered(vertical ? { direction: 'down', spacingX: 24, spacingY: 56 } : { spacingX: 76, spacingY: 40 })
   diagram.enableViewport()
   diagram.select(compare)
   return diagram

@@ -37,7 +37,7 @@ function branchingGraph() {
   })
   const box = (vertex: typeof start) => diagram.getNode(vertex.uuid)!.box
   const path = (edge: Edge) => diagram.getEdgePath(edge.uuid)!.getAttribute('d')!
-  return { diagram, graph, start, upper, lower, join, end, first, second, skip, inputs, box, path, onSelectionChange }
+  return { diagram, graph, start, upper, lower, join, end, first, second, skip, inputs, box, path, link, onSelectionChange }
 }
 
 it('keeps the two inputs distinct by ID across label, port order and position changes', () => {
@@ -101,6 +101,7 @@ it('reserves space on the active sides of narrow cards and honors display-only p
 
 it.each(['right', 'down', 'left', 'up'] as const)('routes a skip edge outside the %s layout and through its own ports', direction => {
   const { diagram, graph, start, upper, lower, end, skip, path, box } = branchingGraph()
+  const original = path(skip)
   diagram.arrangeDag({ direction })
   const anchor = (vertex: typeof start, side: 'input' | 'output', id: string) =>
     diagram.getPort(vertex.uuid, side, id)!.getAttribute('transform')!.slice(10, -1)
@@ -117,7 +118,7 @@ it.each(['right', 'down', 'left', 'up'] as const)('routes a skip edge outside th
   graph.removeEdge(cycle)
   diagram.resetLayout()
   expect(box(start)).toMatchObject({ x: 41, y: 75 })
-  expect(path(skip)).not.toContain(' L ')
+  expect(path(skip)).toBe(original)
   expect(box(upper).x).toBe(0)
   diagram.dispose()
 })
@@ -162,5 +163,106 @@ it('updates highlights independently of selection, focus, camera, manual positio
   diagram.render()
   expect(box(upper)).toEqual(placed)
   expect(diagram.svg.querySelectorAll('[data-highlighted]')).toHaveLength(4)
+  diagram.dispose()
+})
+
+it.each(['right', 'left', 'down', 'up'] as const)('routes cycles, parallel returns and a self-loop to their real pins going %s', direction => {
+  const { diagram, graph, upper, lower, end, start, skip, link, path, box, onSelectionChange } = branchingGraph()
+  const first = link(end, upper)
+  const second = link(end, upper)
+  const self = link(end, end, 'b/"2"')
+  const edges = Array.from(graph.edges)
+  const edit = vi.fn()
+  graph.on('edge:removed', edit)
+  graph.on('edge:added', edit)
+  const filtered = diagram.createView(document.body, v => v !== end)
+  expect(filtered.arrangeDag().size).toBe(4)
+  diagram.selectMany([upper, end])
+  diagram.setHighlight({ vertices: [upper, end], edges: [first] })
+  const selection = diagram.selectedVertices
+  const originalPoint = { ...start.point }
+  const placed = diagram.arrangeLayered({ direction })
+  expect(placed.size).toBe(5)
+  const pin = (vertex: typeof end, side: 'input' | 'output', id = 'value') =>
+    diagram.getPort(vertex.uuid, side, id)!.getAttribute('transform')!.slice(10, -1)
+  const cross = direction === 'up' || direction === 'down' ? 'x' : 'y'
+  const track = (edge: Edge) => Number(diagram.getEdgePath(edge.uuid)!.nextElementSibling!.getAttribute(cross))
+  for (const edge of [first, second, self]) {
+    expect(path(edge).startsWith('M ' + pin(end, 'output') + ' ')).toBe(true)
+    expect(path(edge).endsWith(edge === self ? pin(end, 'input', 'b/"2"') : pin(upper, 'input'))).toBe(true)
+    expect(diagram.getEdgePath(edge.uuid)!.hasAttribute('marker-end')).toBe(true)
+    expect(path(edge)).not.toMatch(/NaN|Infinity/)
+    expect(Math.abs(track(edge))).toBeGreaterThan(Math.abs(box(upper)[cross]))
+  }
+  expect(new Set([first, second, self, skip].map(track)).size).toBe(4)
+  const routes = edges.map(path)
+  const extent = diagram.viewport.viewBox
+  const mainEnd = direction === 'up' || direction === 'left' ? -1 : 1
+  const finish = cross === 'x'
+    ? (mainEnd > 0 ? extent.minY + extent.height - box(end).y - box(end).height : box(end).y - extent.minY)
+    : (mainEnd > 0 ? extent.minX + extent.width - box(end).x - box(end).width : box(end).x - extent.minX)
+  expect(finish).toBeGreaterThan(24)
+  diagram.updateVertex(end)
+  diagram.render()
+  expect(edges.map(path)).toEqual(routes)
+  diagram.viewport.setViewBox({ minX: 12, minY: 22, width: 360, height: 280 }, -2)
+  const camera = diagram.viewport.viewBox
+  expect(diagram.arrangeLayered({ direction })).toEqual(placed)
+  expect(() => diagram.arrangeDag()).toThrow(RangeError)
+  expect(edges.map(path)).toEqual(routes)
+  expect(diagram.viewport.viewBox).toEqual(camera)
+  expect(diagram.selectedVertices).toEqual(selection)
+  expect(onSelectionChange).toHaveBeenCalledTimes(1)
+  expect(diagram.svg.querySelectorAll('[data-highlighted]')).toHaveLength(3)
+  expect(start.point).toEqual(originalPoint)
+  expect(first.from).toBe(end)
+  expect(first.to).toBe(upper)
+  expect(graph.edges).toEqual(new Set(edges))
+  expect(edit).not.toHaveBeenCalled()
+  expect(filtered.getNode(lower.uuid)).toBeDefined()
+  expect(filtered.getEdgePath(first.uuid)).toBeUndefined()
+  diagram.dispose()
+})
+
+it('supports loops without ports, custom paths and actions on the original back edge', () => {
+  const graph = new Graph()
+  const a = graph.createVertex('A'), b = graph.createVertex('B')
+  graph.addVertex(a)
+  graph.addVertex(b)
+  graph.createEdge(a, b)
+  const back = graph.createEdge(b, a, 'Repeat')
+  const run = vi.fn()
+  const view = new Diagram(document.body, graph, { edgeAction: { label: 'Edit', run } })
+  view.arrangeLayered()
+  const route = view.getEdgePath(back.uuid)!
+  expect(route.getAttribute('d')).toMatch(/^M 472 0 .*L 0 0$/)
+  expect(Number(route.nextElementSibling!.getAttribute('y'))).toBeLessThan(-30)
+  route.parentElement!.querySelector('.av-action')!.dispatchEvent(new MouseEvent('click'))
+  expect(run.mock.calls[0][0]).toBe(back)
+  const custom = view.createView(document.body, () => true, {
+    routeEdge: () => ({ d: 'M 1 1 L 2 2', x: 1, y: 1 }),
+  })
+  custom.arrangeLayered()
+  expect(custom.getEdgePath(back.uuid)!.getAttribute('d')).toBe('M 1 1 L 2 2')
+  graph.removeEdge(back)
+  expect(view.arrangeDag()).toEqual(view.arrangeLayered())
+  expect(view.getEdgePath(back.uuid)).toBeUndefined()
+  view.dispose()
+})
+
+it('keeps bends in a narrow gap and draws open arrowheads ahead of the destination pin', () => {
+  const { diagram, end, join, link, path, box } = branchingGraph()
+  const loop = link(join, join)
+  const forward = join.getEdgeTo(end)!.uuid!
+  diagram.arrangeLayered({ spacingX: 8 })
+  const left = box(join).x + box(join).width
+  const right = box(end).x
+  const xs = (d: string) => d.match(/-?\d+(?:\.\d+)?/g)!.map(Number).filter((_, index) => index % 2 === 0)
+  const line = diagram.getEdgePath(forward)!
+  expect(xs(line.getAttribute('d')!).every(x => x >= left && x <= right)).toBe(true)
+  expect(Math.max(...xs(path(loop)))).toBeLessThan(right)
+  const marker = diagram.svg.querySelector(line.getAttribute('marker-end')!.slice(4, -1))!
+  expect(marker.querySelector('path')!.getAttribute('d')).not.toMatch(/z/i)
+  expect(Number(marker.getAttribute('refX'))).toBeGreaterThan(Number(marker.getAttribute('markerWidth')))
   diagram.dispose()
 })

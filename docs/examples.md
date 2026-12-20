@@ -19,11 +19,29 @@ Select **Crop · Result** and hover or focus **Export · Pair** to see a rejecti
 
 Select a card to highlight its predecessors and their edges. Select it again to clear the trace while keeping the card selected.
 
+Click **Crop**, then Shift-click **Tint**. Their menu offers **Clear selection**. Add **Compare** with Shift-click to make **Highlight 2 connections** available. Right-drag anywhere on the diagram to pan.
+
 <Example ports />
 
 <<< ../examples/ports.ts
 
 <<< ../examples/ports.css
+
+## Review loop
+
+The **Needs edits** connection goes from **Review** back to **Draft**. Switch direction to see how `arrangeLayered` keeps the feedback path outside the cards and its arrow aimed at the input on **Draft**.
+
+Choose **Select loop**, then press Shift+F10 or right-click a selected card. Choose **Highlight 2 connections** to trace both directions. The menu gets a snapshot of the selection. The example offers the highlight action only when the selection contains both endpoints of at least one connection.
+
+<Example loop />
+
+<<< ../examples/loop.ts
+
+The port, loop and hierarchy examples share this selection callback.
+
+<<< ../examples/selectionActions.ts
+
+<<< ../examples/loop.css
 
 ## Arrange a branch in the request hierarchy
 

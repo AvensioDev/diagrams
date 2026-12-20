@@ -1,5 +1,5 @@
 ---
-description: Draw interactive graphs with labeled connections, custom cards and hierarchical layouts.
+description: Draw interactive graphs with labeled connections, custom cards, layered layouts and feedback loops.
 ---
 
 # Diagrams
@@ -45,5 +45,6 @@ Click a node to select it, or focus it with Tab and press Enter or Space. Call `
 
 - Look up card rendering, connection actions, selection, styling and zoom in the [API reference](./api).
 - Display a second view of a graph or create an independent diagram in [Subdiagrams & Views](./views).
-- Arrange a branch or a whole tree with [Hierarchical Layouts](./layouts).
+- Arrange a workflow with feedback loops, a strict DAG or a single branch with [Graph Layouts](./layouts).
+- Try the [review loop](./examples#review-loop) and open the context menu for a multiple selection.
 - [Connect named ports](./examples#connect-named-ports), trace a card’s inputs or insert a step between two workflow cards.

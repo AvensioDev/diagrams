@@ -207,6 +207,34 @@
 .av-controls > [data-corner^=bottom] { bottom: 0; }
 .av-controls > [data-corner$=Right] { right: 0; }
 .av-controls > [data-corner$=Left] { left: 0; }
+.av-controls .av-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--av-legend-gap, 16px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--av-legend-text, inherit);
+  font-size: var(--av-legend-font-size, 12px);
+}
+.av-legend > li { white-space: nowrap; }
+.av-legend-line, .av-legend-symbol {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-end: var(--av-legend-spacing, 6px);
+}
+.av-legend-line {
+  width: var(--av-legend-length, 23px);
+  border-top-width: var(--av-legend-stroke, 2px);
+}
+.av-legend-symbol {
+  width: var(--av-legend-size, 0.8em);
+  height: var(--av-legend-size, 0.8em);
+  background: currentColor;
+}
+.av-legend-symbol[data-symbol=circle] { border-radius: 50%; }
+.av-legend-symbol[data-symbol=diamond] { transform: rotate(45deg); }
 .av-control-buttons {
   display: grid;
   grid-auto-flow: column;

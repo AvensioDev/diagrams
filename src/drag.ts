@@ -6,7 +6,7 @@ export interface NodeDragHandlers {
 
 export function bindNodeDrag(group: SVGGElement, handlers: NodeDragHandlers, signal?: AbortSignal) {
   group.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || !event.isPrimary && event.pointerType) return
+    if (group.ownerSVGElement?.hasAttribute('data-orbit') || event.button !== 0 || !event.isPrimary && event.pointerType) return
     event.preventDefault()
     event.stopPropagation()
     const canvas = group.ownerSVGElement!

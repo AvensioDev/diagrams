@@ -43,3 +43,29 @@ it('keeps controls outside the viewport and mounts default buttons, slots and ac
   expect(host.children).toHaveLength(0)
   host.remove()
 })
+
+it('renders a named, text-only legend instead of buttons in its own corner', () => {
+  const host = document.createElement('div')
+  const d = new Diagram(host)
+  d.mountControls({ slots: {
+    bottomRight: { label: 'Paths', legend: [
+      { label: 'Skip', line: 'dashed', color: 'var(--skip)' },
+      { label: '<b>Target</b>', line: 'dotted' },
+      { label: 'Input', symbol: 'diamond', color: 'red' },
+    ] },
+    topLeft: { legend: [] },
+  } })
+  const corner = host.querySelector('[data-corner=bottomRight]')!
+  const items = corner.querySelectorAll('ul[aria-label=Paths] > li')
+  expect(Array.from(items, item => item.textContent)).toEqual(['Skip', '<b>Target</b>', 'Input'])
+  expect(corner.querySelector('button, b')).toBeNull()
+  expect(corner.querySelectorAll('[aria-hidden=true]')).toHaveLength(3)
+  expect(items[0].querySelector('span')!.style.color).toBe('var(--skip)')
+  expect(items[1].querySelector('span')!.style.borderTopStyle).toBe('dotted')
+  expect(items[2].querySelector('span')!.dataset.symbol).toBe('diamond')
+  expect(host.querySelector('[data-corner=topLeft]')).toBeNull()
+  expect(d.svg.querySelector('.av-legend')).toBeNull()
+  d.mountControls()
+  expect(host.querySelector('.av-legend')).toBeNull()
+  d.dispose()
+})

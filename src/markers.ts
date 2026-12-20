@@ -24,8 +24,11 @@ export class EdgeMarkers {
       })
       const d = shape === 'circle' ? 'M 12 8 A 4 4 0 1 1 4 8 A 4 4 0 1 1 12 8 Z'
         : shape === 'diamond' ? 'M 2 8 L 7 3.5 L 12 8 L 7 12.5 Z'
+        : shape === 'triangle' ? 'M 1 2 L 13 8 L 1 14 Z'
         : 'M 4 3.5 L 12 8 L 4 12.5'
-      marker.append(svg('path', { class: shape === 'arrow' ? 'av-arrow' : 'av-arrow av-solid', d }))
+      const symbol = svg('path', { class: shape === 'arrow' ? 'av-arrow' : 'av-arrow av-solid', d })
+      if (shape === 'triangle') symbol.style.stroke = 'none'
+      marker.append(symbol)
       this.defs.append(marker)
     }
     path.setAttribute('marker-' + side, `url(#${id})`)

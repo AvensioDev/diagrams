@@ -64,6 +64,29 @@ Pass an HTML element to replace a slot, `false` to hide it, or `defaults => ...`
 
 Fit measures the current content with the chosen `padding` in diagram units. Reset restores the camera captured at mount. Copy writes SVG text to the clipboard when the browser permits it. Set `--av-control-inset`, `--av-control-size`, `--av-control-bg`, `--av-control-text`, `--av-control-border` and `--av-control-hover` on the host. Reserve space near occupied corners with host padding or the SVG height. The function returned from `mountControls` removes the overlay. Remounting or disposing the diagram also removes it.
 
+## Declarative legends
+
+Pass a `DiagramLegend` to any corner of `mountControls`. It replaces that corner’s buttons and keeps its screen size while the graph moves. Other corners still accept buttons or custom HTML.
+
+```ts
+sky.mountControls({
+  slots: {
+    topLeft: toggle,
+    bottomLeft: {
+      label: 'Map key',
+      legend: [
+        { label: 'Road', line: 'solid' },
+        { label: 'Trail', line: 'dashed', color: 'var(--trail-color)' },
+        { label: 'Boundary', line: 'dotted', color: '#818cf8' },
+        { label: 'Station', symbol: 'diamond', color: '#0d9488' },
+      ],
+    },
+  },
+})
+```
+
+Each `LegendItem` has a plain-text label, an optional CSS color and either a line pattern or a symbol (`circle`, `square`, `diamond`). The optional outer label names the list for assistive technology. An empty array hides the corner. Set `--av-legend-text`, `--av-legend-font-size`, `--av-legend-gap`, `--av-legend-spacing`, `--av-legend-length`, `--av-legend-stroke` and `--av-legend-size` on the host to style the text, gaps, lines and symbols. The legend stays outside SVG exports.
+
 ## Rotate a graph
 
 `enableOrbit` projects three-dimensional points onto the SVG. It takes positions from `position(vertex, index, count)`, then `vertex.point`, then `spherePoint(index, count, radius)`. The camera reads coordinates in world units. The projected coordinates are card centers and the original 2D layout stays in the view.

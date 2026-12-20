@@ -10,7 +10,7 @@ Pass an HTML container or an SVG element to `new Diagram(host, options)`. Use `a
 | --- | --- |
 | `schema` | Define node renderers, sizes and ports, edge styles and an optional DAG constraint. |
 | `autoConnect` | Set to `true` or supply default edge properties for accepted port gestures. |
-| `edgeEndings(edge)` | Choose `start` and `end` independently from `none`, `circle`, `diamond` and `arrow`. |
+| `edgeEndings(edge)` | Choose `start` and `end` independently from `none`, `circle`, `diamond`, `arrow` (open) and `triangle` (filled). |
 | `nodeGroup(vertex)` | Return `{ id, label, className? }` to wrap cards sharing an ID in a named region. The frame follows the cards during movement. |
 | `layout(vertex, index)` | Return any of `x`, `y`, `width` and `height` in SVG units. Coordinates describe the top-left corner. The fallback uses the vertex point or stacks the nodes vertically. |
 | `nodeTitle(vertex)` | Supply a plain-text display and accessible name. Default titles wrap and preserve line breaks. |
@@ -33,7 +33,7 @@ Pass an HTML container or an SVG element to `new Diagram(host, options)`. Use `a
 | `enableEditing(options)` | Bind configurable child, rename and deletion commands and return a `DiagramEditor`. Includes dragging by default. |
 | `positionOf(vertex)`, `setPositions(positions)` | Read or set view-local coordinates without changing the graph. |
 | `branch(vertices)` | Collect the visible roots and all reachable descendants. |
-| `mountControls(options)` | Mount four configurable HTML slots. Returns a disposer. |
+| `mountControls(options)` | Mount four configurable corner slots. Each accepts HTML, a [legend](./spatial#declarative-legends), a callback or `false`. Returns a disposer. |
 | `enableOrbit(options)` | Project 3D points in the existing SVG. Returns a controller with `rotate`, `center`, `reset` and `dispose`. |
 
 See [Editing & Schemas](./editing) for a typed task editor and [Controls & 3D](./spatial) for a camera toggle.

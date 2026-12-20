@@ -17,7 +17,44 @@ const icons: Record<DiagramControl, [string, string]> = {
 }
 
 export type ControlCorner = 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight'
-export type ControlSlot = HTMLElement | false | ((defaults: HTMLElement) => HTMLElement)
+export type LegendItem = {
+  label: string
+  /** Any CSS color, including custom properties. Defaults to the label color. */
+  color?: string
+} & (
+  | { line: 'solid' | 'dashed' | 'dotted', symbol?: never }
+  | { symbol: 'circle' | 'square' | 'diamond', line?: never }
+)
+
+/** Declarative alternative to a custom HTML corner. Labels are plain text. */
+export interface DiagramLegend {
+  legend: readonly LegendItem[]
+  label?: string
+}
+
+export type ControlSlot = HTMLElement | DiagramLegend | false | ((defaults: HTMLElement) => HTMLElement)
+
+function renderLegend({ legend, label }: DiagramLegend) {
+  const list = document.createElement('ul')
+  list.className = 'av-legend'
+  if (label) list.setAttribute('aria-label', label)
+  for (const item of legend) {
+    const row = document.createElement('li')
+    const mark = document.createElement('span')
+    mark.setAttribute('aria-hidden', 'true')
+    if (item.line) {
+      mark.className = 'av-legend-line'
+      mark.style.borderTopStyle = item.line
+    } else {
+      mark.className = 'av-legend-symbol'
+      mark.dataset.symbol = item.symbol
+    }
+    if (item.color) mark.style.color = item.color
+    row.append(mark, item.label)
+    list.append(row)
+  }
+  return list
+}
 
 export interface DiagramControlOptions {
   host?: HTMLElement
@@ -78,6 +115,14 @@ export function mountControls(view: ControlTarget, options: DiagramControlOption
     if (slot === false) return
     const container = document.createElement('div')
     container.dataset.corner = name
+    if (slot && typeof slot !== 'function') {
+      if ('legend' in slot) {
+        if (!slot.legend.length) return
+        container.append(renderLegend(slot))
+      } else container.append(slot)
+      root.append(container)
+      return
+    }
     const defaults = document.createElement('div')
     defaults.className = 'av-control-buttons'
     for (const id of controls) {
@@ -97,7 +142,7 @@ export function mountControls(view: ControlTarget, options: DiagramControlOption
       defaults.append(button)
     }
     if (!slot && !defaults.childElementCount) return
-    container.append(typeof slot === 'function' ? slot(defaults) : slot ?? defaults)
+    container.append(slot ? slot(defaults) : defaults)
     root.append(container)
   }
   corner('topLeft', [])

@@ -2,7 +2,7 @@ import type { IEdge, IVertex } from '@avensio/graph'
 import type { DiagramPort, EdgePorts } from './ports.js'
 import type { DiagramPoint } from './point.js'
 
-export type EdgeEnding = 'none' | 'arrow' | 'circle' | 'diamond'
+export type EdgeEnding = 'none' | 'arrow' | 'triangle' | 'circle' | 'diamond'
 
 /** Symbols are visual. A second arrow does not add a reverse edge. */
 export interface EdgeEndings {

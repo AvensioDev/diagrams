@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest'
-import { Diagram, perspective, spherePoint, type DiagramPoint } from '../src'
+import { bindNodeDrag, Diagram, perspective, spherePoint, type DiagramPoint } from '../src'
 import { projectedLink } from '../src/svg'
 
 it('projects relative to a target, rotates in 3D and rejects invalid cameras or clipped points', () => {
@@ -97,6 +97,8 @@ it('rotates on left drag, keeps the clicked node centered and cleans up window l
   const d = new Diagram<DiagramPoint>(document.body)
   const a = d.addNode({ data: { x: 10, y: 5, z: 50 } })
   const group = d.getNode(a.uuid)!.group
+  const start = vi.fn()
+  bindNodeDrag(group, { start, move: vi.fn() })
   const orbit = d.enableOrbit({ position: v => v.data!, inertia: false })
   const before = group.getAttribute('transform')
   group.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
@@ -105,6 +107,7 @@ it('rotates on left drag, keeps the clicked node centered and cleans up window l
   window.dispatchEvent(new PointerEvent('pointermove', { clientX: 70, clientY: 30 }))
   window.dispatchEvent(new PointerEvent('pointerup'))
   expect(group.getAttribute('transform')).not.toBe(before)
+  expect(start).not.toHaveBeenCalled()
   expect(group.hasAttribute('data-related')).toBe(false)
   group.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
   window.dispatchEvent(new PointerEvent('pointerup'))

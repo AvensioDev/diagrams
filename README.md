@@ -24,6 +24,8 @@ Use `arrangeHierarchy(root, options)` to position a branch in the current view. 
 
 ## Add editing, controls and 3D
 
+Each control corner accepts a [declarative legend](https://docs.avensio.de/packages/diagrams/docs/spatial#declarative-legends) with line patterns, symbols and CSS colors.
+
 The package supplies the graph and embeds the default styles. Give the diagram's host a height and set `.av-diagram` to `width: 100%; height: 100%` for a fixed canvas. Continue with the diagram above.
 
 ```ts

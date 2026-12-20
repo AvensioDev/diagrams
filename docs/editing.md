@@ -75,7 +75,7 @@ For custom storage, supply `edgePorts` and `onConnect` as in the [photo example]
 | Directed edge | `{ directed: true }` is the default for new edges |
 | Undirected relationship | `{ directed: false }` creates the graph's pair of adjacency entries and draws one relationship |
 | Arrow at both ends | `{ start: 'arrow', end: 'arrow' }` changes the symbols only |
-| Association or ownership | Choose `none`, `arrow`, `circle` or `diamond` independently at each end |
+| Association or ownership | Choose `none`, `arrow`, `triangle`, `circle` or `diamond` independently at each end |
 | Acyclic data flow | `schema.dag: true` checks the supplied graph and prevents cycles, self-links and undirected connections in the diagram API |
 | Feedback loop | Leave `dag` unset and call `arrangeLayered()` |
 

@@ -57,12 +57,22 @@ sky.mountControls({
 | Corner | Default |
 | --- | --- |
 | `topLeft` and `bottomLeft` | Empty, available for controls or a selection summary |
-| `topRight` | Fit content and copy SVG markup |
-| `bottomRight` | Pan in four directions, reset the camera, zoom in and out |
+| `topRight` | Fit content, copy SVG markup and toggle full screen |
+| `bottomRight` | Hierarchy, pan, reset, search and zoom |
 
-Pass an HTML element to replace a slot, `false` to hide it, or `defaults => ...` to return a wrapper containing the supplied buttons. The overlay mounts into the SVG's HTML parent by default. Supply `host` for a separate container. Use `actions` to override or disable individual buttons and `labels` to provide accessible names. The keys are `fit`, `copy`, `up`, `left`, `reset`, `right`, `down`, `zoomIn` and `zoomOut`.
+Pass an HTML element to replace a slot, `false` to hide it, or `defaults => ...` to return a wrapper containing the supplied buttons. The overlay mounts into the SVG's HTML parent by default. Supply `host` for a separate container. Use `actions` to override or disable individual buttons and `labels` to provide accessible names. The keys are `fit`, `copy`, `up`, `left`, `reset`, `right`, `down`, `zoomIn`, `zoomOut`, `fullscreen`, `hierarchy` and `search`.
 
 Fit measures the current content with the chosen `padding` in diagram units. Reset restores the camera captured at mount. Copy writes SVG text to the clipboard when the browser permits it. Set `--av-control-inset`, `--av-control-size`, `--av-control-bg`, `--av-control-text`, `--av-control-border` and `--av-control-hover` on the host. Reserve space near occupied corners with host padding or the SVG height. The function returned from `mountControls` removes the overlay. Remounting or disposing the diagram also removes it.
+
+## Search, hierarchy and full screen
+
+Search occupies the bottom left cell of the navigation pad. Hierarchy occupies the top left cell. Set `tools: 'topRight'` when the lower right corner holds a legend. This places search at the left edge of the top row. Panels open to the left when space permits and move above or below the controls in narrow containers.
+
+Type terms in any order to search visible node names, IDs, card text and connections including endpoint names. Use the arrow keys to preview matches, Enter or the result button to focus a match and Escape to close. Activating a node selects it. An edge highlights the connection and both endpoints independently of the current selection. Use `searchLabel(kind, id)` to provide readable labels. For batched connections omitted from the SVG edge layer, supply `extraEdges` as a function returning an iterable of objects with `id`, `source`, `target` and optional `label`. Those connections participate in search and arrangement and can be found by their endpoints.
+
+The hierarchy menu previews a layered layout in four directions, including cyclic graphs. In 3D each layer also gets a depth offset. Original layout restores the application's coordinates and routes. Dragging individual cards is suspended in this preview. `onLayout(direction)` replaces the automatic fit after each change. The original layout passes `undefined`.
+
+Full screen targets the HTML host, including all controls. The button follows the browser's fullscreen state, including exit with Escape. Embedding pages must permit the Fullscreen API. If the browser declines, the diagram stays in place and the control announces `fullscreenError`.
 
 ## Declarative legends
 

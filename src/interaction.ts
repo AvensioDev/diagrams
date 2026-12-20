@@ -58,7 +58,7 @@ export function bindMovement<V extends IVertex<unknown>>(
   }, { capture: true, signal })
 
   svg.addEventListener('pointerdown', event => {
-    if (cancel || svg.hasAttribute('data-orbit') || (!event.isPrimary && event.pointerType) || !isCanvasTarget(svg, event.target)) return
+    if (cancel || svg.matches('[data-orbit], [data-hierarchy]') || (!event.isPrimary && event.pointerType) || !isCanvasTarget(svg, event.target)) return
     branchDrag = suppressClick = false
     if (event.target.closest('[data-port], [data-edge]')) return
     const vertex = view.vertexAt(event.target)

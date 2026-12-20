@@ -1,10 +1,14 @@
+import type { LayoutDirection } from './layout.js'
+import { controlPanels, type ControlTarget } from './controlPanels.js'
 import { exportSvgString } from './export.js'
 import { svg } from './svg.js'
-import type { DiagramViewport } from './viewport.js'
 
-export type DiagramControl = 'fit' | 'copy' | 'up' | 'left' | 'reset' | 'right' | 'down' | 'zoomIn' | 'zoomOut'
+export type DiagramControl = 'fit' | 'copy' | 'up' | 'left' | 'reset' | 'right' | 'down' | 'zoomIn' | 'zoomOut' | 'fullscreen' | 'hierarchy' | 'search'
 
 const icons: Record<DiagramControl, [string, string]> = {
+  fullscreen: ['Full screen', 'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5'],
+  hierarchy: ['Hierarchy', 'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4'],
+  search: ['Search nodes and edges', 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6'],
   fit: ['Fit diagram', 'M3 12h18 M8 7l-5 5 5 5 M16 7l5 5-5 5'],
   copy: ['Copy SVG', 'M9 3h12v12H9z M5 9H3v12h12v-2'],
   up: ['Pan up', 'M6 15l6-6 6 6'],
@@ -60,16 +64,21 @@ export interface DiagramControlOptions {
   host?: HTMLElement
   /** Supply HTML, extend the default content or hide an entire corner. */
   slots?: Partial<Record<ControlCorner, ControlSlot>>
-  labels?: Partial<Record<DiagramControl, string>>
+  /** Keep search at the left edge of the pad, or move both tools to the start of the top row. */
+  tools?: 'bottomRight' | 'topRight'
+  /** Include connections drawn in batches, outside the per-edge SVG layer. */
+  extraEdges?: () => Iterable<{ id: string, source: string, target: string, label?: string }>
+  /** Supplement node names and replace technical connection titles in the search results. */
+  searchLabel?: (kind: 'node' | 'edge', id: string) => string | undefined
+  /** Called after the preview changes. Defaults to fitting all visible content. */
+  onLayout?: (direction?: LayoutDirection) => void
+  labels?: Partial<Record<DiagramControl | LayoutDirectionLabel | 'original' | 'exitFullscreen' | 'fullscreenError'
+    | 'noMatches' | 'previous' | 'next' | 'node' | 'edge', string>>
   actions?: Partial<Record<DiagramControl, false | (() => void)>>
   padding?: number
 }
 
-interface ControlTarget {
-  svg: SVGSVGElement
-  viewport: DiagramViewport
-  fitToContent(padding?: number): void
-}
+type LayoutDirectionLabel = `layout-${LayoutDirection}`
 
 /** Mount HTML controls outside the SVG so zooming never changes their hit area. */
 export function mountControls(view: ControlTarget, options: DiagramControlOptions = {}) {
@@ -102,6 +111,11 @@ export function mountControls(view: ControlTarget, options: DiagramControlOption
     clearTimeout(timer)
     timer = setTimeout(() => { feedback.textContent = '' }, 2000)
   }
+  const panels = controlPanels(host, root, view, options, events.signal, message => {
+    feedback.textContent = message
+    clearTimeout(timer)
+    timer = setTimeout(() => { feedback.textContent = '' }, 3000)
+  })
   const actions: Record<DiagramControl, () => void> = {
     up: () => pan(0, -1), left: () => pan(-1, 0), right: () => pan(1, 0), down: () => pan(0, 1),
     zoomIn: () => viewport.setZoomFactor(viewport.zoomFactor * 1.25),
@@ -109,6 +123,9 @@ export function mountControls(view: ControlTarget, options: DiagramControlOption
     fit: () => view.fitToContent(options.padding),
     reset,
     copy,
+    fullscreen: panels.fullscreen,
+    hierarchy: () => panels.toggle('hierarchy'),
+    search: () => panels.toggle('search'),
   }
   function corner(name: ControlCorner, controls: DiagramControl[]) {
     const slot = options.slots?.[name]
@@ -140,15 +157,19 @@ export function mountControls(view: ControlTarget, options: DiagramControlOption
       button.append(icon)
       button.addEventListener('click', action, { signal: events.signal })
       defaults.append(button)
+      panels.bind(id, button)
     }
     if (!slot && !defaults.childElementCount) return
     container.append(slot ? slot(defaults) : defaults)
     root.append(container)
   }
   corner('topLeft', [])
-  corner('topRight', ['fit', 'copy'])
+  const tools: DiagramControl[] = options.tools === 'topRight' ? ['search', 'hierarchy'] : []
+  corner('topRight', [...tools, 'fit', 'copy', 'fullscreen'])
   corner('bottomLeft', [])
-  corner('bottomRight', ['up', 'zoomIn', 'left', 'reset', 'right', 'down', 'zoomOut'])
+  corner('bottomRight', tools.length
+    ? ['up', 'zoomIn', 'left', 'reset', 'right', 'down', 'zoomOut']
+    : ['hierarchy', 'up', 'zoomIn', 'left', 'reset', 'right', 'search', 'down', 'zoomOut'])
   root.append(feedback)
   host.append(root)
   return () => {

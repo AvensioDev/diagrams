@@ -67,7 +67,7 @@ export class Orbit<V extends IVertex<unknown>, E extends IEdge<unknown>> impleme
   private readonly points = new Map<V, DiagramPoint>()
   private readonly base = new WeakMap<SVGGElement, NodeBox>()
   private readonly depths = new Map<IVertex<unknown>, number>()
-  private readonly radius: number
+  private radius: number
   private yaw: number
   private pitch: number
   private centerPoint?: V
@@ -89,17 +89,38 @@ export class Orbit<V extends IVertex<unknown>, E extends IEdge<unknown>> impleme
     const cards = Array.from(nodes)
     if (fresh) {
       this.points.clear()
+      const direction = this.view.svg.dataset.hierarchy
+      this.radius = this.options.radius ?? 240
+      let cx = 0, cy = 0
+      if (direction && cards.length) {
+        let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity
+        for (const { box } of cards) {
+          left = Math.min(left, box.x)
+          right = Math.max(right, box.x + box.width)
+          top = Math.min(top, box.y)
+          bottom = Math.max(bottom, box.y + box.height)
+        }
+        cx = (left + right) / 2
+        cy = (top + bottom) / 2
+        this.radius = Math.max(this.radius, Math.hypot(right - left, bottom - top) / 2)
+      }
       cards.forEach(({ vertex, group, box }, index) => {
         this.base.set(group, box)
+        if (direction) {
+          const x = box.x + box.width / 2 - cx, y = box.y + box.height / 2 - cy
+          this.points.set(vertex, { x, y, z: (direction === 'left' || direction === 'right' ? x : y) * 0.22 })
+          return
+        }
         const point = this.options.position?.(vertex, index, cards.length) ?? vertex.point ?? spherePoint(index, cards.length, this.radius)
         this.points.set(vertex, { ...point })
       })
       if (this.centerPoint && !this.points.has(this.centerPoint)) this.centerPoint = undefined
       if (this.hovered && !this.points.has(this.hovered)) this.hovered = undefined
     }
+    const layered = this.view.svg.hasAttribute('data-hierarchy')
     const project = perspective({
-      yaw: this.yaw, pitch: this.pitch, distance: this.options.distance ?? this.radius * 4,
-      target: this.centerPoint ? this.points.get(this.centerPoint) : this.options.target,
+      yaw: this.yaw, pitch: this.pitch, distance: layered ? this.radius * 4 : this.options.distance ?? this.radius * 4,
+      target: this.centerPoint ? this.points.get(this.centerPoint) : layered ? undefined : this.options.target,
     })
     this.depths.clear()
     const layers: Layer[] = []

@@ -242,8 +242,10 @@
   pointer-events: none;
 }
 .av-controls [data-corner=bottomRight] .av-control-buttons {
-  grid-template-areas: ". up zoomIn" "left reset right" ". down zoomOut";
+  grid-template-areas: "hierarchy up zoomIn" "left reset right" "search down zoomOut";
 }
+.av-controls [data-corner=bottomRight] [data-control=hierarchy] { grid-area: hierarchy; }
+.av-controls [data-corner=bottomRight] [data-control=search] { grid-area: search; }
 .av-controls [data-control=up] { grid-area: up; }
 .av-controls [data-control=left] { grid-area: left; }
 .av-controls [data-control=reset] { grid-area: reset; }
@@ -277,4 +279,71 @@
   background: var(--av-control-bg, #21313e);
   color: var(--av-control-text, #eef5fc);
   border-radius: 6px;
+}
+
+:fullscreen:has(> .av-controls) {
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: var(--av-fullscreen-bg, Canvas);
+}
+:fullscreen:has(> .av-controls) > svg.av-diagram {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+.av-controls .av-control-panel {
+  position: absolute;
+  display: grid;
+  pointer-events: auto;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 6px;
+  gap: 4px;
+  width: min(100%, 288px);
+  color: var(--av-control-text, #eef5fc);
+  background: var(--av-control-bg, #21313e);
+  border: 1px solid var(--av-control-border, #526270);
+  border-radius: 9px;
+  box-shadow: 0 6px 20px #0002;
+  font: 500 13px/1.35 system-ui, sans-serif;
+}
+.av-control-panel button, .av-control-panel input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  min-width: 0;
+  min-height: 31px;
+  cursor: pointer;
+  padding: 4px 7px;
+}
+.av-control-panel input {
+  cursor: text;
+  border-color: var(--av-control-border, #526270);
+}
+.av-control-panel input::placeholder { color: inherit; opacity: .8; }
+.av-control-panel [role=status] { align-self: center; min-width: 40px; text-align: center; }
+.av-control-panel button:disabled { opacity: .45; cursor: default; }
+.av-controls .av-control-panel button:not(:disabled):hover,
+.av-controls button[data-control][aria-expanded=true],
+.av-controls button[data-control][aria-pressed=true],
+.av-control-panel button[aria-pressed=true] {
+  background: var(--av-control-hover, #354f63);
+}
+.av-control-panel button[aria-pressed=true] { box-shadow: inset 0 0 0 1px currentColor; }
+.av-control-panel :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.av-control-panel[data-panel=hierarchy] { grid-template-columns: repeat(2, 1fr); }
+.av-control-panel[data-panel=hierarchy] button:last-child { grid-column: 1 / -1; }
+.av-control-panel[data-panel=search] { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+.av-control-panel .av-match {
+  grid-column: 1 / -1;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.av-diagram .av-node[data-search-hit] > .av-card,
+.av-diagram .av-edges path[data-search-hit] {
+  stroke: var(--av-match, #d97706) !important;
+  stroke-width: 4px !important;
+  vector-effect: non-scaling-stroke;
 }

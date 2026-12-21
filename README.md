@@ -14,8 +14,9 @@ const diagram = new Diagram(document.getElementById('diagram')!, {
 })
 const start = diagram.addNode({ title: 'Start' })
 const review = diagram.addNode({ title: 'Review' })
-diagram.connect(start, review, { title: '2 days later' })
+const edge = diagram.connect(start, review, { title: '2 days later' })
 diagram.arrangeHierarchy(start, { direction: 'down', spacingY: 96 })
+diagram.setHighlight({ vertices: [start, review], edges: [edge] })
 ```
 
 Create the view after the host mounts and call `diagram.dispose()` on teardown. Graph events refresh the SVG. After assigning data or changing external layout state, call `diagram.render()`. An existing graph can be passed as the second constructor argument.
@@ -24,7 +25,7 @@ Use `arrangeHierarchy(root, options)` to position a branch in the current view. 
 
 ## Add editing, controls and 3D
 
-Each control corner accepts a [declarative legend](https://docs.avensio.de/packages/diagrams/docs/spatial#declarative-legends) with line patterns, symbols and CSS colors.
+The [overlay controls](https://docs.avensio.de/packages/diagrams/docs/spatial#search-hierarchy-and-full-screen) can search nodes and edges, arrange a hierarchy and open the diagram in full screen. Each corner accepts a [declarative legend](https://docs.avensio.de/packages/diagrams/docs/spatial#declarative-legends) with line patterns, symbols and CSS colors. Pass a `GraphNavigator` through `mountControls({ navigation })` to [link diagrams](https://docs.avensio.de/packages/diagrams/docs/spatial#linked-diagrams) and restore a previous camera and selection.
 
 The package supplies the graph and embeds the default styles. Give the diagram's host a height and set `.av-diagram` to `width: 100%; height: 100%` for a fixed canvas. Continue with the diagram above.
 

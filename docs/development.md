@@ -12,7 +12,7 @@ pnpm docs:build
 pnpm pack --pack-destination /tmp
 ```
 
-The build produces ES modules, CommonJS, TypeScript declarations and browser globals. Load `dist/diagrams.iife.js` first and `dist/io.iife.js` for the optional `diagramsIO` global. The main bundle embeds the default SVG stylesheet. The tarball includes the runnable examples, their templates and styles.
+The build produces ES modules, CommonJS, TypeScript declarations and browser globals. Load `dist/diagrams.iife.js` first and `dist/io.iife.js` for the optional `diagramsIO` global. The main bundle embeds the default SVG stylesheet. The tarball includes the runnable examples, their templates and styles. The browser bundles have separate license reports in `dist/diagrams-licenses.md` and `dist/io-licenses.md`.
 
 The package check imports both entry points as ES modules and CommonJS and exercises the browser globals. It writes and reads all six formats through each entry. Run `pnpm exec vitest run test/io*.test.ts` for the shared registry, filtered view exports and playground. File fixtures and adapter tests live in [Graph](https://docs.avensio.de/packages/graph/docs/development).
 

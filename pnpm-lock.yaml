@@ -237,14 +237,14 @@ importers:
 
 packages:
 
-  '@avensio/event-emitter@1.0.0':
-    resolution: {integrity: sha512-k+5H+O9CpTvs8N/zh1IxP3mQ4dXh21vzwdk/r4tCEangjF8QSy+gi4EdqakjgOH1TNYlM0nxacpqH/HQ6I+USg==}
+  '@avensio/event-emitter@1.0.1':
+    resolution: {integrity: sha512-eRej9sdjw0XvlfrilCdWAk/fvT++gZM0Zm6z7p5Me8OnqQEGwNi2stIKDyDelnHW1CksUFS0tH7xSEt9tjUjug==}
 
   '@avensio/graph@1.1.0':
-    resolution: {integrity: sha512-3QQyN7N0chxdNqhct4KONRmimkcpV9ABC7wv8MquHeQ6dX0lNfS/cXa7LpBnlu+Z5A9zHVoCOM8xo+cPRyu3fg==}
+    resolution: {integrity: sha512-lZlwjvXr10kz2queRKzfpICsqpK3SXMksp4ApquwKSgcrRqW0EC+QQ9OarDo0rCwX6o0T4VEdH64cRFf2YQ7QQ==}
 
-  '@avensio/shared@2.0.2':
-    resolution: {integrity: sha512-ORQ0evX8NrzkgwtYl0XA8m/czOKj+I/4NpZiIVxpxC1xo0zuZ9O51Jk52otBCu/FBqb3u5r2vBVAmSnPlmpayg==}
+  '@avensio/shared@2.0.3':
+    resolution: {integrity: sha512-N2gz1L9dcUhfC/AZZLjrU5CMD7Py7nVS66fJ6WPZaZmp/e3W5+xaWQ+zYBRV4S4nLc9fY6a16P3ED/YhtfddyA==}
 
   '@babel/helper-string-parser@7.29.20':
     resolution: {integrity: sha512-sPRQqeKNPZPktD7DhGmytVyH0Ay2SSAMww5db18ElaHSYjeQAJU6sDteBQSNRK9lJyOMPReVD5AzsFDAE2vhew==}
@@ -1867,17 +1867,17 @@ packages:
 
 snapshots:
 
-  '@avensio/event-emitter@1.0.0': {}
+  '@avensio/event-emitter@1.0.1': {}
 
   '@avensio/graph@1.1.0':
     dependencies:
-      '@avensio/event-emitter': 1.0.0
-      '@avensio/shared': 2.0.2
+      '@avensio/event-emitter': 1.0.1
+      '@avensio/shared': 2.0.3
       '@ts-graphviz/ast': 3.0.11
       entities: 9.0.0
       saxes: 6.0.0
 
-  '@avensio/shared@2.0.2': {}
+  '@avensio/shared@2.0.3': {}
 
   '@babel/helper-string-parser@7.29.20': {}
 

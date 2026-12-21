@@ -5,6 +5,10 @@ import { runInNewContext } from 'node:vm'
 
 const manifest = JSON.parse(await readFile('package.json', 'utf8'))
 for (const file of [manifest.browser, 'dist/io.iife.js', 'dist/io-licenses.md', ...Object.values(manifest.exports).flatMap(Object.values)]) await access(file)
+const browserLicenses = await readFile('dist/diagrams-licenses.md', 'utf8')
+for (const name of ['@avensio/graph', '@avensio/shared', '@avensio/event-emitter']) assert.ok(browserLicenses.includes(name))
+const ioLicenses = await readFile('dist/io-licenses.md', 'utf8')
+for (const name of ['@avensio/graph', '@ts-graphviz/ast', 'saxes']) assert.ok(ioLicenses.includes(name))
 const esm = await import(manifest.name)
 const require = createRequire(import.meta.url)
 const cjs = require(manifest.name)
@@ -39,12 +43,13 @@ for (const [main, exchange] of [
     assert.equal(result.graph.edges.size, 1)
   }
 }
-for (const name of ['Diagram', 'DiagramEditor', 'perspective', 'spherePoint', 'layoutDag', 'layoutLayered', 'ContextMenu', 'DiagramViewport', 'Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
+for (const name of ['Diagram', 'DiagramEditor', 'GraphNavigator', 'perspective', 'spherePoint', 'layoutDag', 'layoutLayered', 'ContextMenu', 'DiagramViewport', 'Graph', 'Vertex', 'Edge', 'VertexEmitter']) {
   for (const entry of [esm, cjs, browser.diagrams]) assert.equal(typeof entry[name], 'function')
 }
 for (const entry of [esm, cjs, browser.diagrams]) {
   for (const method of ['arrangeLayered', 'arrangeDag', 'addNode', 'connect', 'canConnect', 'disconnect',
-    'enableDragging', 'enableEditing', 'enableOrbit', 'mountControls', 'branch', 'positionOf', 'setPositions']) {
+    'enableDragging', 'enableEditing', 'enableOrbit', 'mountControls', 'branch', 'positionOf', 'setPositions',
+    'setHighlight', 'clearHighlight', 'refreshNavigation', 'reveal']) {
     assert.equal(typeof entry.Diagram.prototype[method], 'function')
   }
 }

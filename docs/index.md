@@ -46,6 +46,7 @@ Click a node to select it, or focus it with Tab and press Enter or Space. Call `
 - [Open a diagram file and export an edited graph](./io) or try the [interactive converter](./examples#import-and-export).
 - Define node types, connection rules and keyboard commands in [Editing & Schemas](./editing).
 - Add [overlay controls or a 3D view](./spatial) and explore [grouped components](./examples#system-architecture).
+- [Search nodes and connections](./spatial#search-hierarchy-and-full-screen) or [link diagrams and restore visits](./spatial#linked-diagrams) with `GraphNavigator`.
 - Look up card rendering, connection actions, selection, styling and zoom in the [API reference](./api).
 - Display a second view of a graph or create an independent diagram in [Subdiagrams & Views](./views).
 - Arrange a workflow with feedback loops, a strict DAG or a single branch with [Graph Layouts](./layouts).

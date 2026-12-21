@@ -50,6 +50,9 @@ Import `DiagramIO` and `downloadDiagram` from `@avensio/diagrams/io`. See the [f
 | `positionOf(vertex)`, `setPositions(positions)` | Read or set view-local coordinates without changing the graph. |
 | `branch(vertices)` | Collect the visible roots and all reachable descendants. |
 | `mountControls(options)` | Mount four configurable corner slots. Each accepts HTML, a [legend](./spatial#declarative-legends), a callback or `false`. Returns a disposer. |
+| `mountControls({ navigation })` | Connect a [shared navigation history](./spatial#linked-diagrams) to application-defined search results and destinations. |
+| `refreshNavigation()` | Refresh the links shown on cards after the application's link index changes. |
+| `reveal(nodeId, otherEndpoint?, edgeId?)` | Center and highlight a node or connection in the current view. |
 | `enableOrbit(options)` | Project 3D points in the existing SVG. Returns a controller with `rotate`, `center`, `reset` and `dispose`. |
 
 See [Editing & Schemas](./editing) for a typed task editor and [Controls & 3D](./spatial) for a camera toggle.

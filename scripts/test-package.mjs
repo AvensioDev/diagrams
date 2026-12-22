@@ -33,6 +33,22 @@ for (const [main, exchange] of [
   const registry = new exchange.GraphIO()
   const io = new exchange.DiagramIO(registry)
   assert.equal(io.graphIO, registry)
+  assert.ok(!registry.formats.some(f => f.id === 'svg'))
+  const views = new exchange.DiagramIO()
+  assert.ok(views.formats.includes(exchange.svg))
+  const native = await views.read(`<svg xmlns="http://www.w3.org/2000/svg" data-av-diagram="1" data-graph-id="G">
+    <g class="av-edges"><g data-edge="e" data-from="a" data-to="b" data-directed="true"
+      data-weight="1" data-start="none" data-end="arrow"/></g>
+    <g class="av-nodes">
+      <g class="av-node" data-vertex="a" data-title="A &amp; B"><rect class="av-card" x="0" y="1" width="90" height="60"/></g>
+      <g class="av-node" data-vertex="b"><rect class="av-card" x="120" y="1" width="90" height="60"/></g>
+    </g>
+  </svg>`)
+  assert.equal(native.format, exchange.svg)
+  assert.ok(native.graph instanceof main.Graph)
+  assert.equal(native.graph.vertices.size, 2)
+  assert.equal([...native.graph.edges][0].from.title, 'A & B')
+  assert.equal([...native.graph.edges][0].to.point.x, 120)
   const { graph } = await io.read('digraph { a -> b }')
   assert.ok(graph instanceof main.Graph)
   for (const id of ['graphml', 'yworks', 'drawio', 'dot', 'plantuml', 'tikz']) {
@@ -49,7 +65,7 @@ for (const name of ['Diagram', 'DiagramEditor', 'GraphNavigator', 'perspective',
 for (const entry of [esm, cjs, browser.diagrams]) {
   for (const method of ['arrangeLayered', 'arrangeDag', 'addNode', 'connect', 'canConnect', 'disconnect',
     'enableDragging', 'enableEditing', 'enableOrbit', 'mountControls', 'branch', 'positionOf', 'setPositions',
-    'setHighlight', 'clearHighlight', 'refreshNavigation', 'reveal']) {
+    'toSVG', 'exportSVG', 'setHighlight', 'clearHighlight', 'refreshNavigation', 'reveal']) {
     assert.equal(typeof entry.Diagram.prototype[method], 'function')
   }
 }

@@ -65,7 +65,8 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@avensio/graph": "^1.1.0"
+    "@avensio/graph": "^1.1.0",
+    "saxes": "^6.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

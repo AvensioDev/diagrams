@@ -10,13 +10,15 @@ Import `DiagramIO` and `downloadDiagram` from `@avensio/diagrams/io`. See the [f
 
 | Call | Result |
 | --- | --- |
-| `new DiagramIO(registryOrFormats?)` | Share a `GraphIO`, supply a format list or omit the argument for the default registry. |
+| `diagram.toSVG()` | Get a standalone, editable SVG string from the current view, including queued graph edits. |
+| `diagram.exportSVG(fileName?)` | Download the same SVG, defaulting to `diagram.svg`. |
+| `new DiagramIO(registryOrFormats?)` | Defaults to `diagramFormats` (SVG and the six graph formats). Supply a format list or a shared `GraphIO` for a custom registry. |
 | `io.graphIO` | The underlying registry for graph-only operations. |
 | `diagramImport(result)` | Adapt a `GraphImport` to the editor without copying the graph. |
 | `io.register(format)` | Add a reader, writer or both. Duplicate IDs throw. |
 | `io.detect(text, hints?)` | A matching reader or `undefined`. |
-| `await io.read(text, options?)` / `await io.readFile(file, options?)` | A new graph, a layout callback for card sizes, the matched format and warnings. |
-| `await io.write(viewOrGraph, formatId)` | Exported text, the chosen format and warnings. |
+| `await io.read(textOrSvgElement, options?)` / `await io.readFile(file, options?)` | A new graph, card sizes, presentation settings, the matched format and warnings. Mount with `new Diagram(host, result.graph, result)`. |
+| `await io.write(viewOrGraph, formatId)` | Exported text, the chosen format and warnings. Pass the rendered view for `svg`. |
 | `downloadDiagram(file, fileName?)` | Trigger a browser download of an export. |
 | `diagram.edgePortsOf(edge)` | The effective output/input IDs from `edgePorts`, `edge.data.diagramPorts` or `edge.ports`. |
 
@@ -39,6 +41,7 @@ Import `DiagramIO` and `downloadDiagram` from `@avensio/diagrams/io`. See the [f
 | `selectionContextMenu(vertices, target)` | Return actions that apply to the current multiple selection. The first argument is a `ReadonlySet<V>` snapshot. |
 | `nodeClass(vertex)`, `edgeClass(edge)` | Supply CSS classes for a vertex or edge group. A node's graph type is also available on `[data-node-type]`. |
 | `routeEdge(edge, from, to)` | Return an SVG path `d` and the connection label/action anchor `x, y`, using the actual card bounds. |
+| `initialViewBox`, `initialRouting` | Restore a 2D camera and layered routes by vertex ID. Editable SVG imports supply these when available. |
 | `autoFit` | Defaults to true. Use false on an SVG with an application-controlled viewBox, e.g. for pan and zoom. |
 
 ## Editor and view controls
@@ -160,7 +163,7 @@ Set the zoom after the SVG has a rendered size. An explicit zoom persists across
 #approval-flow .approval .av-card { stroke-dasharray: 4 2; }
 ```
 
-Set `nodeClass: v => v.type === 'approval' ? 'approval' : ''` to apply the last rule. The default SVG also uses `--av-text` and `--av-label-background`. HTML cards use the application's CSS. Import their stylesheet alongside the renderer as in the workflow example. Put any styles needed for a standalone exported image inside the SVG's `style` element. The browser handles rasterization of SVGs with embedded HTML according to its canvas security rules.
+Set `nodeClass: v => v.type === 'approval' ? 'approval' : ''` to apply the last rule. The default SVG also uses `--av-text` and `--av-label-background`. HTML cards use the application's CSS. Import their stylesheet alongside the renderer as in the workflow example. SVG downloads capture the built-in theme variables and common HTML card styles. Embed other required styles in the SVG's `style` element. The browser handles rasterization of SVGs with embedded HTML according to its canvas security rules.
 
 Use `--av-group`, `--av-group-border` and `--av-group-text` for the frame around a visual group. Grouping and selection are independent. See the [interactive system diagram](./examples#system-architecture).
 

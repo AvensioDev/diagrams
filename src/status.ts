@@ -23,6 +23,8 @@ export function drawStatus(group: SVGGElement, title: string, box: NodeBox, stat
   const progress = Number.isFinite(status.progress) ? Math.min(1, Math.max(0, status.progress!)) : undefined
   const label = status.label + (progress === undefined ? '' : ' · ' + Math.round(progress * 100) + '%')
   group.dataset.status = status.label
+  if (progress === undefined) delete footer.dataset.progress
+  else footer.dataset.progress = String(progress)
   group.setAttribute('aria-label', title + ' · ' + label)
   const text = footer.querySelector('text')!
   text.textContent = label

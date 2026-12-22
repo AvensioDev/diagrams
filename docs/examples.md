@@ -59,7 +59,9 @@ Click **Crop**, then Shift-click **Tint**. Their menu offers **Clear selection**
 
 ## Import and export
 
-Double-click **Preview** to rename it. Move a card and choose **Show source** to replace the text with the current draw.io XML. **Import text** restores the edited graph. Try **PlantUML mind map** to see how a format reports omitted details. **Download** saves the current diagram directly.
+Double-click **Preview** to rename it, drag a card and choose **Download**. Open the SVG in a browser to see the picture. Drop the same file back here to continue editing with the saved card positions.
+
+**Show source** displays the actual SVG. **Import text** reopens it. Choose **draw.io** to convert the diagram to XML or **PlantUML mind map** to see how a format reports omitted details.
 
 Drop a file on the example or use **Open file**. For a multi-page document, change **Page** and press **Import text**. A failed import keeps the previous canvas. Processing stays in your browser.
 

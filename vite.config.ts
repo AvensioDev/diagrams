@@ -6,6 +6,7 @@ import dts from 'vite-plugin-dts'
 export default defineConfig(({ command, mode }) => {
   if (command === 'serve') return {
     root: mode === 'test' ? undefined : fileURLToPath(new URL('./examples', import.meta.url)),
+    test: { css: { include: /style\.css/ } },
     resolve: { alias: {
       '@avensio/diagrams/io': fileURLToPath(new URL('./src/io/index.ts', import.meta.url)),
       '@avensio/diagrams': fileURLToPath(new URL('./src/index.ts', import.meta.url)),
@@ -18,8 +19,8 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [
       primary && dts({ insertTypesEntry: true, include: ['src'] }),
-      // Graph is our only runtime dependency. Its reports include the transitive
-      // browser dependencies even when Vite resolves symlinks outside node_modules.
+      // Graph IO and Diagram IO share the same saxes parser. Graph's browser
+      // report includes its license in both workspace and registry installs.
       standalone && {
         name: 'diagrams:graph-licenses',
         async generateBundle() {
@@ -38,7 +39,7 @@ export default defineConfig(({ command, mode }) => {
     build: {
       emptyOutDir: primary,
       rollupOptions: {
-        external: standalone ? (io ? ['@avensio/graph'] : []) : ['@avensio/graph', '@avensio/graph/io'],
+        external: standalone ? (io ? ['@avensio/graph'] : []) : ['@avensio/graph', '@avensio/graph/io', 'saxes'],
         output: {
           globals: { '@avensio/graph': 'diagrams' },
           charset: standalone ? 'ascii' : 'utf8',

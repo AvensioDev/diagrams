@@ -28,8 +28,8 @@ export function showExchange(host: HTMLElement) {
   const button = (action: string) => host.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)!
   const suffixes = io.formats.filter(f => f.read).flatMap(f => f.extensions.map(ext => '.' + ext))
   file.accept = [...new Set(suffixes)].join(',')
-  for (const f of io.formats) if (f.write) format.add(new Option(f.name, f.id))
-  format.value = 'drawio'
+  for (const f of io.formats) if (f.write || f.writeView) format.add(new Option(f.name, f.id))
+  format.value = 'svg'
   let diagram: Diagram
   let revision = 0
 
@@ -48,10 +48,12 @@ export function showExchange(host: HTMLElement) {
     view.fitToContent()
   }
 
-  function mount({ graph, layout }: DiagramImport) {
+  function mount(result: DiagramImport) {
+    const { graph, layout } = result
     const next = document.createElement('div')
     const width = stage.clientWidth < 520 ? 110 : 144
     const view = new Diagram(next, graph, {
+      ...result,
       layout: vertex => ({ width, ...layout(vertex) }),
       nodeClass: vertex => vertex.indeg() === 0 ? 'exchange-root' : '',
     })
@@ -62,7 +64,7 @@ export function showExchange(host: HTMLElement) {
       // Some producers use (0, 0) as a placeholder for every node.
       const stacked = points.length > 1 && points.length === graph.vertices.size
         && points.every(p => p.x === points[0].x && p.y === points[0].y)
-      if (!points.length || stacked) arrange(view)
+      if (result.format.id !== 'svg' && (!points.length || stacked)) arrange(view)
     } catch (error) {
       view.dispose()
       throw error
@@ -70,7 +72,7 @@ export function showExchange(host: HTMLElement) {
     diagram?.dispose()
     diagram = view
     stage.replaceChildren(next)
-    diagram.fitToContent()
+    if (!result.initialViewBox) diagram.fitToContent()
     updateCount()
   }
 
@@ -97,7 +99,10 @@ export function showExchange(host: HTMLElement) {
         source.value = result.text
         page.value = '1'
       }
-      report([`${download ? 'Downloaded' : 'Showing'} ${result.format.name}.`, ...result.warnings].join(' '))
+      const tip = result.format.id === 'svg'
+        ? download ? 'Open the SVG here to keep editing.' : 'Import this SVG to keep editing.'
+        : ''
+      report([`${download ? 'Downloaded' : 'Showing'} ${result.format.name}.`, tip, ...result.warnings].filter(Boolean).join(' '))
     } catch (error) { report(String(error), true) }
   }
 

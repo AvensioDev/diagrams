@@ -100,3 +100,27 @@ it('renders labels as text and leaves a mounted diagram intact on a failed read'
   expect(diagram.graph.edges.size).toBe(1)
   diagram.dispose()
 })
+
+it('supports independent view adapters without changing the registered graph readers', async () => {
+  const registry = new GraphIO([])
+  const io = new DiagramIO(registry)
+  io.register({
+    id: 'one', name: 'One card', extensions: ['one'], mime: 'text/x-one',
+    async readView(text, out) {
+      out.node({ id: 'a', title: text })
+      return { nodeStatus: () => ({ label: 'Imported' }) }
+    },
+  }).register({
+    id: 'count', name: 'Count', extensions: ['count'], mime: 'text/x-count',
+    writeView: view => String([...view.graph.vertices].filter(v => view.getNode(v.uuid!)).length),
+  })
+  const raw = await registry.read('Title', { format: 'one' })
+  const result = await io.read('Title', { fileName: 'title.one' })
+  expect(result.format).toBe(raw.format)
+  const view = new Diagram(document.body, result.graph, result)
+  try {
+    expect(view.svg.querySelector('.av-status text')?.textContent).toBe('Imported')
+    expect((await io.write(view, 'count')).text).toBe('1')
+    await expect(io.write(view.graph, 'count')).rejects.toThrow(/rendered Diagram/)
+  } finally { view.dispose() }
+})

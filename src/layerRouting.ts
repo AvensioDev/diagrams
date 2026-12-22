@@ -1,8 +1,16 @@
 import type { LayerGeometry } from './layered.js'
+import type { LayoutDirection } from './layout.js'
 import { sideAnchor, textWidth, type Anchor, type NodeBox } from './svg.js'
 
 type Endpoint<T> = { vertex: T, box: NodeBox }
 type Obstacle = { start: number, end: number, low: number, high: number }
+
+/** Layer membership by vertex ID. Bounds are recomputed from the current card positions. */
+export interface SavedRouting {
+  direction: LayoutDirection
+  gap: number
+  layers: ReadonlyMap<string, number>
+}
 
 /** Separate outside tracks for shortcuts, returns and parallel edges in this view. */
 export class LayerRoutes<T> {
@@ -13,6 +21,19 @@ export class LayerRoutes<T> {
   private center = 0
 
   constructor(readonly geometry: LayerGeometry<T> = { direction: 'right', layers: new Map(), gap: 88 }) {}
+
+  static restore<T extends { uuid?: string }>({ direction, gap, layers }: SavedRouting, nodes: Iterable<T>) {
+    const routing = new LayerRoutes<T>({ direction, gap, layers: new Map() })
+    const bands = new Map<number, { index: number, start: number, end: number }>()
+    for (const vertex of nodes) {
+      const index = layers.get(vertex.uuid!)
+      if (index === undefined) continue
+      const band = bands.get(index) ?? { index, start: Infinity, end: -Infinity }
+      bands.set(index, band)
+      routing.geometry.layers.set(vertex, band)
+    }
+    return routing
+  }
 
   /** A manually moved layer may have different boundaries along both axes. */
   updateBounds(nodes: Iterable<Endpoint<T>>) {

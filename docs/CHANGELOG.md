@@ -6,6 +6,7 @@
 - Show valid port targets and explain rejected connections. Highlight related vertices and edges independently of the current selection. Use `selectionContextMenu` for actions on multiple cards.
 - Arrange feedback loops, joins and shortcuts with [layered layouts](./layouts#layered-layouts). Keep `arrangeDag` for graphs that must be acyclic.
 - Explore the same graph in 2D and [3D](./spatial#rotate-a-graph). Add controls, groups, legends, search and full screen. [Link diagrams](./spatial#linked-diagrams) and restore previous views with `GraphNavigator`.
+- [Save and reopen editable SVGs](./io#save-and-reopen-an-svg) directly from the live view. Keep positions, ports, groups, status, markers and the 2D camera in a single image.
 - Add [import and export](./io) for GraphML, yEd GraphML, draw.io, Graphviz DOT, PlantUML mind maps and a LaTeX/TikZ subset. Share a `GraphIO` registry with the view to reuse application formats.
 
 The package brings in `@avensio/graph` 1.1.0 or a compatible 1.x release. Try the [file exchange example](./examples#import-and-export).

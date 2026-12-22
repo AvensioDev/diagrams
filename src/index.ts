@@ -3,7 +3,8 @@ import { connection, projectedLink, setAttributes, svg, textWidth, titleLines, t
 import { layoutHierarchy, type HierarchyLayoutOptions, type HierarchySource, type LayoutDirection } from './layout.js'
 import type { DiagramPoint } from './point.js'
 import { planLayers, type DagLayoutOptions, type LayeredLayoutOptions } from './layered.js'
-import { LayerRoutes } from './layerRouting.js'
+import { LayerRoutes, type SavedRouting } from './layerRouting.js'
+import type { ViewBoxLike } from './camera.js'
 import { PortLayer, portRoute, type DiagramPort, type EdgePorts, type PortOptions, type PortConnection } from './ports.js'
 import { assertDag, checkDag, definition, validatePosition, type DiagramEdgeSpec, type DiagramNodeSpec, type DiagramSchema, type EdgeEndings, type NodePosition } from './schema.js'
 import { EdgeMarkers } from './markers.js'
@@ -31,6 +32,7 @@ export * from './camera.js'
 export * from './projection.js'
 export type { OrbitController, OrbitOptions } from './orbit.js'
 export type { DiagramGroup } from './groups.js'
+export type { SavedRouting } from './layerRouting.js'
 export * from './edges.js'
 export * from './ContextMenu.js'
 export * from './viewport.js'
@@ -38,14 +40,14 @@ export * from './editor.js'
 export * from './DiagramEditor.js'
 export type { DiagramControl, DiagramControlOptions, ControlCorner, ControlSlot, DiagramLegend, LegendItem } from './controls.js'
 export type { DiagramDragOptions } from './interaction.js'
-export * from './export.js'
+export { downloadSVG, downloadPNG, exportSvgString } from './export.js'
 export * from './drag.js'
 export * from './point.js'
 export * from './pan.js'
 export { normalizeRect, rectFromBox, rectsIntersect, screenToWorld as screenToWorldFromSvg, worldToScreen as worldToScreenFromSvg, screenToWorldFromViewBox, worldToScreenFromViewBox, type Rect } from './geometry.js'
 import { ContextMenu, type ContextMenuItem } from './ContextMenu.js'
 import { bindMenuEvents } from './menuEvents.js'
-import { downloadSVG, downloadPNG } from './export.js'
+import { downloadSvgText, downloadPNG, serializeDiagram } from './export.js'
 import { rectFromBox, rectsIntersect, type Rect } from './geometry.js'
 import { DiagramViewport, type ViewportOptions } from './viewport.js'
 
@@ -66,6 +68,9 @@ export interface DiagramOptions<V extends IVertex<unknown>, E extends IEdge<unkn
   nodeStatus?: (vertex: V) => NodeStatus | undefined
   keyboardNavigation?: boolean
   layout?: (vertex: V, index: number) => Partial<NodeBox>
+  /** Restore the camera and routing independently of manual node positions. */
+  initialViewBox?: ViewBoxLike
+  initialRouting?: SavedRouting
   nodeTitle?: (vertex: V) => string
   renderNode?: ((vertex: V) => HTMLElement | undefined) | { emit(vertex: V): HTMLElement | undefined }
   nodeClass?: (vertex: V) => string
@@ -243,6 +248,7 @@ export class Diagram<
     this.ownsSvg = !(host instanceof SVGSVGElement)
     this.svg = host instanceof SVGSVGElement ? host : svg('svg')
     this.viewport = new DiagramViewport(this.svg, {}, false)
+    if (this.options.initialRouting) this.routes = LayerRoutes.restore(this.options.initialRouting, this.graph.vertices)
     this.svg.classList.add('av-diagram')
     this.style.textContent = stylesheet
     this.defs.append(this.style)
@@ -255,7 +261,6 @@ export class Diagram<
       const { autoConnect, onConnect, onInvalidConnection } = this.options
       const spec = typeof autoConnect === 'object' && !onConnect ? autoConnect : {}
       this.ports = new PortLayer(this.svg, this.viewport, {
-        edgePorts: edge => this.edgePortsOf(edge),
         validateConnection: request => this.checkPorts(request, spec),
         onInvalidConnection,
         onConnect: onConnect ?? (autoConnect ? ({ from, to }) => {
@@ -282,6 +287,7 @@ export class Diagram<
       for (const event of events) this.graph.off(event, queueDraw)
     })
     this.draw()
+    if (this.options.initialViewBox) this.viewport.setViewBox(this.options.initialViewBox)
   }
 
   /** Add a real graph vertex. Layout overrides live only in this view. */
@@ -791,7 +797,16 @@ export class Diagram<
     return Array.from(this.nodes.values()).filter(node => rectsIntersect(rect, rectFromBox(node.box))).map(node => node.vertex)
   }
 
-  exportSVG(fileName = 'diagram.svg') { downloadSVG(this.svg, fileName) }
+  /** A standalone SVG that DiagramIO can reopen. Flush batched edits first. */
+  toSVG(): string {
+    if (this.redrawPending) this.draw()
+    const bounds = this.svg.hasAttribute('viewBox') ? undefined : this.contentBounds()
+    return serializeDiagram(this.svg, this.graph, bounds)
+  }
+
+  exportSVG(fileName = 'diagram.svg') {
+    downloadSvgText(this.toSVG(), fileName)
+  }
   exportPNG(fileName = 'diagram.png') { downloadPNG(this.svg, fileName) }
 
   dispose() {
@@ -806,6 +821,9 @@ export class Diagram<
     this.lifecycle.abort()
     this.orbit?.dispose()
     delete this.svg.dataset.hierarchy
+    delete this.svg.dataset.avDiagram
+    delete this.svg.dataset.graphId
+    delete this.svg.dataset.graphTitle
     this.previewRoutes = undefined
     this.extraEdges = undefined
     this.routes = undefined
@@ -883,6 +901,10 @@ export class Diagram<
   private draw() {
     this.redrawPending = false
     this.previewRoutes = undefined
+    // The SVG itself carries the editable structure. Never serialize application data.
+    setAttributes(this.svg, {
+      'data-av-diagram': '1', 'data-graph-id': this.graph.uuid, 'data-graph-title': this.graph.title,
+    })
     if (this.ports) this.ports.direction = this.hierarchy ?? this.routes?.geometry.direction ?? 'right'
     let selectionChanged = false
     const liveNodes = new Set<string>()
@@ -955,6 +977,19 @@ export class Diagram<
     this.reverseEdges.clear()
     for (const [other, edge] of reverse) this.reverseEdges.set(other.uuid!, edge.uuid!)
     if (this.ports) this.routes ??= new LayerRoutes<V>()
+    const routing = (this.previewRoutes ?? this.routes)?.geometry
+    if (routing) {
+      this.edgesGroup.dataset.direction = routing.direction
+      this.edgesGroup.dataset.gap = String(routing.gap)
+    } else {
+      delete this.edgesGroup.dataset.direction
+      delete this.edgesGroup.dataset.gap
+    }
+    for (const { group, vertex } of this.nodes.values()) {
+      const layer = routing?.layers.get(vertex)
+      if (layer) group.dataset.layer = String(layer.index)
+      else delete group.dataset.layer
+    }
     if (!this.orbit) (this.previewRoutes ?? this.routes)?.updateBounds(this.nodes.values())
     for (const edge of this.graph.edges) {
       if (reverse.has(edge)) continue
@@ -1026,6 +1061,7 @@ export class Diagram<
     const layout = this.options.layout?.(vertex, view.index)
     const cardWidth = Math.max(40, layout?.width ?? type?.width ?? 192)
     group.dataset.nodeType = vertex.type ?? ''
+    group.dataset.title = vertex.title ?? ''
     const className = this.options.nodeClass?.(vertex) ?? type?.className
     applyClasses(group, view.className, className)
     view.className = className
@@ -1076,6 +1112,7 @@ export class Diagram<
     const { width, height } = cardSize(view.size, this.hierarchy ?? this.routes?.geometry.direction)
     const body = height - (status ? 26 : 0)
     view.box = { x, y, width, height }
+    group.dataset.z = String(this.positions.get(vertex)?.z ?? vertex.point?.z ?? 0)
     setAttributes(rect, { x, y, width, height })
     if (this.highlightedVertices.has(vertex.uuid!)) highlightNode(view, true)
     if (view.card) {
@@ -1101,22 +1138,36 @@ export class Diagram<
     if (label.textContent !== text) label.textContent = text
     const ends = this.options.edgeEndings?.(edge)
     const start = ends?.start ?? type?.start ?? 'none'
-    const pins = this.positionEdge(view, start !== 'none')
     const directed = this.options.directed?.(edge) ?? edge.isDirected()
+    const end = ends?.end ?? type?.end ?? (directed ? 'arrow' : 'none')
+    const ports = this.edgePortsOf(edge)
+    setAttributes(view.group, {
+      'data-from': edge.from.uuid!, 'data-to': edge.to.uuid!, 'data-directed': String(edge.isDirected()),
+      'data-weight': edge.weight ?? 0, 'data-title': edge.title ?? '', 'data-edge-type': edge.type ?? '',
+      'data-start': start, 'data-end': end,
+    })
+    if (ports) {
+      view.group.dataset.fromPort = ports.from
+      view.group.dataset.toPort = ports.to
+    } else {
+      delete view.group.dataset.fromPort
+      delete view.group.dataset.toPort
+    }
+    const pins = this.positionEdge(view, start !== 'none', ports)
     this.markers.apply(path, 'start', start, pins)
-    this.markers.apply(path, 'end', ends?.end ?? type?.end ?? (directed ? 'arrow' : 'none'), pins)
+    this.markers.apply(path, 'end', end, pins)
     view.group.setAttribute('aria-label', text || 'Connection')
   }
 
   /** Move geometry without rerunning style and content callbacks on camera frames. */
-  private positionEdge(view: EdgeView<E>, startMarker = false) {
+  private positionEdge(view: EdgeView<E>, startMarker = false, endpoints?: EdgePorts) {
     const { edge, path, label, action } = view
     const text = label.textContent ?? ''
     const from = this.nodes.get(edge.from.uuid!)!
     const to = this.nodes.get(edge.to.uuid!)!
     const routes = this.previewRoutes ?? this.routes
     const custom = this.hierarchy ? undefined : this.options.routeEdge?.(edge, from.box, to.box)
-    const ports = custom || this.orbit ? undefined : this.ports?.edgeAnchors(edge, from.vertex, to.vertex)
+    const ports = custom || this.orbit ? undefined : this.ports?.edgeAnchors(endpoints, from.vertex, to.vertex)
     const outside = custom || this.orbit ? undefined : routes?.route(edge.uuid!, from, to, text, !!action, ports)
     view.routeBounds = outside?.bounds
     const { d, x, y } = custom ?? outside
@@ -1133,6 +1184,10 @@ export class Diagram<
   }
 
   fitToContent(padding = 24) {
+    this.viewport.fit(this.contentBounds(padding))
+  }
+
+  private contentBounds(padding = 24) {
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
     const include = (box: NodeBox) => {
       left = Math.min(left, box.x)
@@ -1152,9 +1207,8 @@ export class Diagram<
       top = Math.min(top, y - 20)
       bottom = Math.max(bottom, y + 34)
     }
-    const box = Number.isFinite(left)
+    return Number.isFinite(left)
       ? { minX: left - padding, minY: top - padding, width: right - left + 2 * padding, height: bottom - top + 2 * padding }
       : { minX: 0, minY: 0, width: 240, height: 120 }
-    this.viewport.fit(box)
   }
 }

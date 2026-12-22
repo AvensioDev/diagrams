@@ -72,7 +72,7 @@ export function portRoute(a: Anchor, b: Anchor, direction: LayoutDirection, star
 }
 
 /** Per-view port controls, separate from the node buttons and their drag handles. */
-export class PortLayer<V, E> {
+export class PortLayer<V extends { uuid?: string }, E> {
   direction: LayoutDirection = 'right'
   private readonly layer = svg('g', { class: 'av-ports' })
   private readonly preview = svg('path', { class: 'av-link av-preview', 'pointer-events': 'none' })
@@ -151,9 +151,10 @@ export class PortLayer<V, E> {
     const row = this.views.get(vertex) ?? new Map<string, PortView<V>>()
     this.views.set(vertex, row)
     const keys = new Set<string>()
+    const ordered = Array.from(ports.entries())
     for (const direction of ['input', 'output'] as const) {
-      const side = ports.filter(port => port.direction === direction)
-      side.forEach((port, index) => {
+      const side = ordered.filter(([, port]) => port.direction === direction)
+      side.forEach(([order, port], index) => {
         const key = direction + ':' + port.id
         if (!port.id || keys.has(key)) throw new TypeError('Port IDs must be nonempty and unique on each side')
         keys.add(key)
@@ -170,11 +171,15 @@ export class PortLayer<V, E> {
           row.set(key, view)
         }
         view.port = port
+        if (port.label === undefined) delete view.group.dataset.label
+        else view.group.dataset.label = port.label
         const anchor = sideAnchor(box, this.direction, direction, (index + 1) / (side.length + 1))
         view.x = anchor.x
         view.y = anchor.y
         view.title.textContent = title + ' · ' + (port.label ?? direction + ' ' + port.id)
         setAttributes(view.group, {
+          'data-owner': vertex.uuid!,
+          'data-index': order,
           'data-type': port.type ?? '',
           'aria-label': view.title.textContent,
           transform: `translate(${view.x} ${view.y})`,
@@ -197,8 +202,7 @@ export class PortLayer<V, E> {
     return this.views.get(vertex)?.get(direction + ':' + id)?.group
   }
 
-  edgeAnchors(edge: E, from: V, to: V) {
-    const ports = this.options.edgePorts?.(edge)
+  edgeAnchors(ports: EdgePorts | undefined, from: V, to: V) {
     if (!ports) return
     const a = this.views.get(from)?.get('output:' + ports.from)
     const b = this.views.get(to)?.get('input:' + ports.to)

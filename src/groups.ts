@@ -16,11 +16,15 @@ export class GroupLayer<V> {
 
   constructor(private resolve: (vertex: V) => DiagramGroup | undefined) {}
 
-  draw(nodes: Iterable<{ vertex: V, box: NodeBox }>) {
+  draw(nodes: Iterable<{ vertex: V, box: NodeBox, group: SVGGElement }>) {
     const regions = new Map<string, Region>()
-    for (const { vertex, box } of nodes) {
+    for (const { vertex, box, group: card } of nodes) {
       const group = this.resolve(vertex)
-      if (!group) continue
+      if (!group) {
+        delete card.dataset.nodeGroup
+        continue
+      }
+      card.dataset.nodeGroup = group.id
       const region = regions.get(group.id) ?? { group, left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
       region.left = Math.min(region.left, box.x)
       region.top = Math.min(region.top, box.y)

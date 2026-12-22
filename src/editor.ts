@@ -10,6 +10,7 @@ export interface TitleEditOptions {
 
 export function editNodeTitle(svg: SVGSVGElement, box: NodeBox, value: string, onBlur: (value: string) => void, label = 'Node title', options: TitleEditOptions = {}) {
   const foreignObject = document.createElementNS(svgns, 'foreignObject')
+  foreignObject.setAttribute('data-av-transient', '')
   const container = document.createElement('div')
   const text = document.createTextNode(value)
   container.append(text)

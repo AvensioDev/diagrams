@@ -10,7 +10,7 @@ export interface ViewportOptions {
 
 /** Pan, cursor-anchored zoom and rectangle selection in SVG user coordinates. */
 export class DiagramViewport {
-  private area = svg('rect', { fill: '#7fffd459', stroke: '#26896c', 'pointer-events': 'none' })
+  private area = svg('rect', { fill: '#7fffd459', stroke: '#26896c', 'pointer-events': 'none', 'data-av-transient': '' })
   private start = { x: 0, y: 0, z: 0 }
   private current = this.start
   private rect: Rect | null = null

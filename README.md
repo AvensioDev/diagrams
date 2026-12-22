@@ -80,25 +80,31 @@ Default styles are embedded. Set CSS variables on the host, use `nodeClass` and 
 
 ## Import and export editable graphs
 
-The same installation includes `@avensio/diagrams/io`. Its `DiagramIO` delegates file conversion to Graph IO and adds view geometry, filters and browser downloads. Open GraphML, yEd GraphML, draw.io, Graphviz DOT, PlantUML mind maps and a small LaTeX/TikZ subset. The renderer entry stays independent of the parsers.
+Save the live picture and its editable structure in **one SVG**. Open it in a browser or load it back into the editor. The nodes and edges carry their own IDs and connection details. No intermediate graph file is required.
 
 ```ts
 import { Diagram } from '@avensio/diagrams'
-import { DiagramIO, downloadDiagram } from '@avensio/diagrams/io'
+import { DiagramIO } from '@avensio/diagrams/io'
+
+const host = document.querySelector<HTMLElement>('#diagram')!
+const view = new Diagram(host)
+const design = view.addNode({ title: 'Design' })
+const review = view.addNode({ title: 'Review' })
+view.connect(design, review, { title: '2 days later' })
+view.arrangeLayered({ spacingX: 176 })
 
 const io = new DiagramIO()
-const { graph, layout } = await io.read('digraph { Design -> Review [label="2 days later"] }')
-const view = new Diagram(document.querySelector<HTMLElement>('#diagram')!, graph, { layout })
-view.arrangeLayered()
-view.enableEditing()
+const saved = await io.read(view.toSVG())
+const reopened = new Diagram(host, saved.graph, saved)
+reopened.enableEditing()
+view.dispose()
 
-document.querySelector('#save')!.addEventListener('click', async () => {
-  const file = await io.write(view, 'drawio')
-  downloadDiagram(file, 'review.drawio')
-})
+document.querySelector('#save')!.addEventListener('click', () => reopened.exportSVG('review.svg'))
 ```
 
-Pass a `File` to `io.readFile(file)`. Export the graph for stored coordinates or a view for its current card positions and filtered membership. Inspect `warnings` when crossing formats. Pass a shared `GraphIO` to `new DiagramIO(registry)` to reuse application formats. Both classes are available from `@avensio/diagrams/io`. [Editor guide](https://docs.avensio.de/packages/diagrams/docs/io) · [Format support and custom adapters](https://docs.avensio.de/packages/graph/docs/io) · [File exchange example](./examples/exchange.ts)
+Add a `#diagram` container and a `#save` button to try the example. Pass a browser `File` to `io.readFile(file)` to reopen a download. The reader restores card geometry, connections, named ports and the 2D viewBox from editable SVGs exported by this package. Ordinary SVG illustrations lack this structure. Supply your own renderers and editing rules again. File markup never becomes live HTML.
+
+The same installation includes GraphML, yEd GraphML, draw.io, Graphviz DOT, PlantUML mind maps and a LaTeX/TikZ subset. Use `io.write(view, 'svg')` for the picture or `io.write(view, 'drawio')` for a conversion. Inspect `warnings` when crossing formats. The main entry stays independent of the parsers. [Editor guide](https://docs.avensio.de/packages/diagrams/docs/io) · [Format support and custom adapters](https://docs.avensio.de/packages/graph/docs/io) · [File exchange example](./examples/exchange.ts)
 
 ## Playground
 
